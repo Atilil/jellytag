@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Jellytag/">
+    <Project Path="Jellytag/Jellyfin.Plugin.JellyTag/Jellyfin.Plugin.JellyTag.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jellyfin.Plugin.JellyTag.Tests/Jellyfin.Plugin.JellyTag.Tests.csproj" />
+  </Folder>
+</Solution>
