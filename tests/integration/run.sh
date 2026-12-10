@@ -94,7 +94,7 @@ api POST "/Library/VirtualFolders?name=shows&collectionType=tvshows&paths=/media
 api POST /Library/Refresh
 
 scan_done() {
-    [[ $(api GET "/Items?Recursive=true&IncludeItemTypes=Movie" | jq .TotalRecordCount) == 13 ]] &&
+    [[ $(api GET "/Items?Recursive=true&IncludeItemTypes=Movie" | jq .TotalRecordCount) == 14 ]] &&
         [[ $(api GET "/Items?Recursive=true&IncludeItemTypes=Episode" | jq .TotalRecordCount) == 1 ]] &&
         api GET /ScheduledTasks | jq -e '.[] | select(.Key == "RefreshLibrary") | .State == "Idle"'
 }
@@ -125,6 +125,8 @@ declare -A expected=(
     ["JT Long"]=sd_h264_stereo_eng
     ["JT Multi"]=4k_1080p_h264_5.1_stereo_eng_fra
     ["JT Default"]=1080p_h264_stereo_deu_eng_jpn
+    # Default stereo track next to a 5.1 one (#53): both detected, the panel picks.
+    ["JT Best Audio"]=1080p_h264_5.1_stereo_eng
     ["JT HDR 3D"]=1080p_hevc_hdr10_3d_stereo_eng
     # Dolby Vision with its HDR10 base layer (#33).
     ["JT DV"]=1080p_hevc_dv_hdr10_stereo_eng
@@ -147,7 +149,7 @@ check "JT Default: default audio language first" jpn_deu_eng "$(languages "JT De
 
 title="JT 4K"
 id=$(item "$title")
-check "cache: one rendered image per poster" 13 "$(api GET /JellyTag/CacheStats | jq .FileCount)"
+check "cache: one rendered image per poster" 14 "$(api GET /JellyTag/CacheStats | jq .FileCount)"
 check "cache: same image on the next request" "${rendered[$title]}" "$(served "$id")"
 
 plugin=$(api GET /Plugins | jq -r '.[] | select(.Name == "JellyTag") | .Id')
@@ -179,6 +181,17 @@ title="JT HDR 3D"
 check "hdr panel all: second badge drawn" true "$(changed "$(item "$title")" "${rendered[$title]}")"
 title="JT 1080p"
 check "hdr panel all: poster without HDR unchanged" "${rendered[$title]}" "$(served "$(item "$title")")"
+
+# --- Audio panel (#53): "Highest only" (default) draws the 5.1 track, "Default track only" its stereo
+
+config '(panel("Audio") | .ShowMode) = "DefaultTrack"'
+title="JT Best Audio"
+check "audio default track: stereo drawn instead of 5.1" true "$(changed "$(item "$title")" "${rendered[$title]}")"
+title="JT 4K"
+check "audio default track: single-track poster unchanged" "${rendered[$title]}" "$(served "$(item "$title")")"
+config '(panel("Audio") | .ShowMode) = "Highest"'
+title="JT Best Audio"
+check "audio highest: 5.1 poster back" "${rendered[$title]}" "$(served "$(item "$title")")"
 
 # --- Language filters (#6) and subtitle panel (#7)
 

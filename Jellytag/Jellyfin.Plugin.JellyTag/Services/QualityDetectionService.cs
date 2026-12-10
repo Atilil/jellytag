@@ -305,10 +305,24 @@ public class QualityDetectionService : IQualityDetectionService
     internal static List<BadgeInfo> MergeVersionBadges(IEnumerable<MediaSourceInfo> mediaSources, bool includeResolution)
     {
         var merged = new List<BadgeInfo>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var byKey = new Dictionary<string, BadgeInfo>(StringComparer.OrdinalIgnoreCase);
         foreach (var mediaSource in mediaSources)
         {
-            merged.AddRange(DetectBadgesFromMediaSource(mediaSource, includeResolution).Where(b => seen.Add(UniqueKey(b))));
+            foreach (var badge in DetectBadgesFromMediaSource(mediaSource, includeResolution))
+            {
+                if (byKey.TryGetValue(UniqueKey(badge), out var kept))
+                {
+                    // The audio flags hold for the item: one version is enough to set them,
+                    // and a badge one version has among its best tracks is not default-only.
+                    kept.OnDefaultTrack |= badge.OnDefaultTrack;
+                    kept.DefaultTrackOnly &= badge.DefaultTrackOnly;
+                }
+                else
+                {
+                    byKey.Add(UniqueKey(badge), badge);
+                    merged.Add(badge);
+                }
+            }
         }
 
         return merged;
@@ -379,13 +393,7 @@ public class QualityDetectionService : IQualityDetectionService
             }
         }
 
-        // Audio detection - prefer the default audio track
-        var allAudioStreams = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
-        if (allAudioStreams.Count > 0)
-        {
-            var defaultStream = allAudioStreams.FirstOrDefault(s => s.IsDefault) ?? allAudioStreams[0];
-            badges.AddRange(DetectAudio(new List<MediaStream> { defaultStream }));
-        }
+        badges.AddRange(DetectAudioTracks(streams.Where(s => s.Type == MediaStreamType.Audio).ToList()));
 
         // Language detection - always detect all, filtering by mode happens in ShouldShowBadge
         badges.AddRange(DetectLanguages(streams.ToList()));
@@ -607,6 +615,33 @@ public class QualityDetectionService : IQualityDetectionService
         else if (badges.Count == 0 && videoStream.VideoRange == VideoRange.HDR)
         {
             badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "hdr", ResourceFileName = "badge-hdr.svg" });
+        }
+
+        return badges;
+    }
+
+    /// <summary>
+    /// Audio badges of every track, flagged so the panel can also show the default track alone (#53).
+    /// </summary>
+    internal static List<BadgeInfo> DetectAudioTracks(List<MediaStream> audioStreams)
+    {
+        if (audioStreams.Count == 0) return new List<BadgeInfo>();
+
+        var badges = DetectAudio(audioStreams);
+        var defaultStream = audioStreams.FirstOrDefault(s => s.IsDefault) ?? audioStreams[0];
+        foreach (var defaultBadge in DetectAudio([defaultStream]))
+        {
+            var same = badges.FirstOrDefault(b => b.BadgeKey == defaultBadge.BadgeKey);
+            if (same != null)
+            {
+                same.OnDefaultTrack = true;
+            }
+            else
+            {
+                defaultBadge.OnDefaultTrack = true;
+                defaultBadge.DefaultTrackOnly = true;
+                badges.Add(defaultBadge);
+            }
         }
 
         return badges;

@@ -261,9 +261,18 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
 
     /// <summary>
     /// "Highest" keeps the first badge: detection lists them best first (see OrderBestFirst).
+    /// "DefaultTrack" keeps the first badge of the default audio track.
     /// </summary>
-    internal static List<BadgeInfo> ApplyShowMode(BadgeDisplayMode mode, List<BadgeInfo> badges) =>
-        mode == BadgeDisplayMode.Highest && badges.Count > 1 ? new List<BadgeInfo> { badges[0] } : badges;
+    internal static List<BadgeInfo> ApplyShowMode(BadgeDisplayMode mode, List<BadgeInfo> badges)
+    {
+        if (mode == BadgeDisplayMode.DefaultTrack)
+        {
+            return badges.Where(b => b.OnDefaultTrack).Take(1).ToList();
+        }
+
+        var shown = badges.Where(b => !b.DefaultTrackOnly).ToList();
+        return mode == BadgeDisplayMode.Highest ? shown.Take(1).ToList() : shown;
+    }
 
     /// <summary>
     /// Measures the badges of one panel. Returns null when the panel has nothing to draw.

@@ -59,6 +59,19 @@ mkdir -p "$dir"
 [[ -f "$dir/poster.jpg" ]] || ff -f lavfi -i "testsrc2=size=1000x1500" -frames:v 1 "$dir/poster.jpg"
 printf '<?xml version="1.0" encoding="utf-8" standalone="yes"?>\n<movie>\n  <title>JT Default</title>\n  <year>2024</year>\n</movie>\n' \
     >"$dir/JT Default (2024).nfo"
+# #53: the stereo track is the default on purpose, the file also has a 5.1 track.
+dir="$media/JT Best Audio (2024)"
+mkdir -p "$dir"
+[[ -f "$dir/JT Best Audio (2024).mkv" ]] || ff -f lavfi -i "testsrc=duration=2:size=1920x1080:rate=24" \
+    -f lavfi -i "anullsrc=channel_layout=stereo:sample_rate=48000" \
+    -f lavfi -i "anullsrc=channel_layout=5.1:sample_rate=48000" -t 2 \
+    -map 0:v -map 1:a -map 2:a -c:v libx264 -pix_fmt yuv420p -c:a aac \
+    -metadata:s:a:0 language=eng -metadata:s:a:1 language=eng \
+    -disposition:a:0 default -disposition:a:1 0 \
+    "$dir/JT Best Audio (2024).mkv"
+[[ -f "$dir/poster.jpg" ]] || ff -f lavfi -i "testsrc2=size=1000x1500" -frames:v 1 "$dir/poster.jpg"
+printf '<?xml version="1.0" encoding="utf-8" standalone="yes"?>\n<movie>\n  <title>JT Best Audio</title>\n  <year>2024</year>\n</movie>\n' \
+    >"$dir/JT Best Audio (2024).nfo"
 # Two badges in the HDR panel: HDR10 from the HEVC color metadata, 3D from the file name.
 dir="$media/JT HDR 3D (2024)"
 mkdir -p "$dir"

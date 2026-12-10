@@ -32,10 +32,14 @@ public enum BadgeStyle
 /// <summary>
 /// Badge display mode (highest quality only, or all).
 /// </summary>
+/// <remarks>New values go at the end: the image cache fingerprint stores the numbers.</remarks>
 public enum BadgeDisplayMode
 {
     Highest,
-    All
+    All,
+
+    /// <summary>Audio panel only: the best badge of the default audio track (3.x behaviour, #53).</summary>
+    DefaultTrack
 }
 
 /// <summary>

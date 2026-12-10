@@ -87,6 +87,17 @@ public class BadgeInfo
     public bool HasMatchingAudio { get; set; }
 
     /// <summary>
+    /// Audio badge found on the default audio track, kept by the "DefaultTrack" display mode.
+    /// </summary>
+    public bool OnDefaultTrack { get; set; }
+
+    /// <summary>
+    /// Audio badge found only on the default track and not among the best of all tracks (its
+    /// stereo next to a 5.1 track): hidden by the "Highest" and "All" display modes.
+    /// </summary>
+    public bool DefaultTrackOnly { get; set; }
+
+    /// <summary>
     /// Embedded image drawn before the text of a text badge (rating badges). Empty for none.
     /// </summary>
     public string IconFileName { get; set; } = string.Empty;
