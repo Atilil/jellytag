@@ -199,7 +199,7 @@ public static class ConfigMigration
         if (channel == null) return overrides;
 
         var result = overrides.Where(o => o != channel).ToList();
-        foreach (var key in new[] { "7.1", "5.1", "stereo" })
+        foreach (var key in BadgeKeys.ChannelLayouts)
         {
             if (result.Any(o => o.BadgeKey == key)) continue;
             result.Add(new BadgeTypeStyleOverride
