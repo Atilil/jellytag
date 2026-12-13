@@ -87,12 +87,12 @@ public partial class JellyTagController : ControllerBase
             return NotFound("This item has no such image");
         }
 
-        // Custom texts being edited are not saved yet: the request carries them.
+        // Custom texts and the assignment table being edited are not saved yet: the request carries them.
         var texts = request.CustomBadgeTexts ?? config.CustomBadgeTexts;
-        var libraries = _libraryManager.GetCollectionFolders(item).Select(f => (Id: f.Id.ToString("N"), f.Name)).ToList();
+        var assignments = request.LibraryAssignments ?? config.LibraryAssignments;
         var badges = _qualityService.DetectAllBadges(item)
             .Select(b => WithText(b, texts))
-            .Concat(LibraryBadges.For(libraries, config.LibraryAssignments, texts))
+            .Concat(LibraryBadges.For(LibraryBadges.LibrariesOf(_libraryManager, item), assignments, texts))
             .Where(b => _overlayService.ShouldShowBadge(b, request.Image))
             .ToList();
 
@@ -554,4 +554,9 @@ public class PreviewRequest
     /// Custom badge texts being edited. Null uses the saved ones.
     /// </summary>
     public List<BadgeTextOverride>? CustomBadgeTexts { get; set; }
+
+    /// <summary>
+    /// Assignment table being edited, which orders the library badges. Null uses the saved one.
+    /// </summary>
+    public List<LibraryAssignment>? LibraryAssignments { get; set; }
 }

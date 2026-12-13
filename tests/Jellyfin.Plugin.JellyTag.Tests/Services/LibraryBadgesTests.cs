@@ -41,4 +41,22 @@ public class LibraryBadgesTests
 
         Assert.Equal(new[] { "4K Remux", "Films", "Everything" }, badges.Select(b => b.DisplayText));
     }
+
+    // The preview sends the assignment table being edited: it gives the order, not the saved one.
+    [Fact]
+    public void Badges_FollowTheGivenTable_NotTheSavedOne()
+    {
+        var config = new PluginConfiguration();
+        config.LibraryAssignments.Add(new LibraryAssignment { LibraryId = "aaaa", ProfileId = BadgeProfile.DefaultProfileId });
+        config.LibraryAssignments.Add(new LibraryAssignment { LibraryId = "bbbb", ProfileId = BadgeProfile.DefaultProfileId });
+        List<LibraryAssignment> edited =
+        [
+            new() { LibraryId = "bbbb", ProfileId = BadgeProfile.DefaultProfileId },
+            new() { LibraryId = "aaaa", ProfileId = BadgeProfile.DefaultProfileId }
+        ];
+
+        var badges = LibraryBadges.For([Films, Remux], edited, config.CustomBadgeTexts);
+
+        Assert.Equal(new[] { "4K Remux", "Films" }, badges.Select(b => b.DisplayText));
+    }
 }

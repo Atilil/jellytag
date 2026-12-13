@@ -189,6 +189,13 @@ public class ImageCacheService : IImageCacheService
         }
     }
 
+    /// <summary>
+    /// The badges part of a cache key. It holds the drawn text, which can change while the item and
+    /// the settings stay the same: a renamed library keeps its id but shows its new name.
+    /// </summary>
+    internal static string BadgesCacheKey(IEnumerable<BadgeInfo> badges) =>
+        string.Join("_", badges.Select(b => string.IsNullOrEmpty(b.DisplayText) ? b.BadgeKey : b.BadgeKey + "=" + b.DisplayText));
+
     private string GenerateCacheKey(Guid itemId, string badgeKey, string imageTag)
     {
         var config = Plugin.Instance?.Configuration;

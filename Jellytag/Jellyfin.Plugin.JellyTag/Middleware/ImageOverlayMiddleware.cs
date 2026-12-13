@@ -78,7 +78,7 @@ public partial class ImageOverlayMiddleware
         }
 
         // Items outside every library (intros added by plugins such as Local Intros) get no profile.
-        var libraries = libraryManager.GetCollectionFolders(item).Select(f => (Id: f.Id.ToString("N"), f.Name)).ToList();
+        var libraries = LibraryBadges.LibrariesOf(libraryManager, item);
         var profile = BadgeSettingsResolver.ResolveProfile(config, libraries.Select(l => l.Id).ToList());
         if (profile == null || (item is Episode && !profile.ShowOnEpisodes))
         {
@@ -110,7 +110,7 @@ public partial class ImageOverlayMiddleware
             return;
         }
 
-        var badgeKey = string.Join("_", visibleBadges.Select(b => b.BadgeKey));
+        var badgeKey = ImageCacheService.BadgesCacheKey(visibleBadges);
         _logger.LogInformation("Applying {Count} badges to {Item}: {BadgeKey}", visibleBadges.Count, item.Name, badgeKey);
 
         var query = context.Request.QueryString.Value ?? string.Empty;

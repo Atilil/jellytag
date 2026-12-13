@@ -1,4 +1,6 @@
 using Jellyfin.Plugin.JellyTag.Configuration;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
 
 namespace Jellyfin.Plugin.JellyTag.Services;
 
@@ -8,6 +10,13 @@ namespace Jellyfin.Plugin.JellyTag.Services;
 internal static class LibraryBadges
 {
     internal const string KeyPrefix = "library-";
+
+    /// <summary>
+    /// Id ("N" format, as the assignment table stores it) and name of each library that holds the
+    /// item. Empty for items outside every library, such as intros added by other plugins.
+    /// </summary>
+    internal static List<(string Id, string Name)> LibrariesOf(ILibraryManager libraryManager, BaseItem item) =>
+        libraryManager.GetCollectionFolders(item).Select(f => (f.Id.ToString("N"), f.Name)).ToList();
 
     /// <summary>
     /// One badge per library, best first: in the order of the assignment table, then the libraries
@@ -33,7 +42,8 @@ internal static class LibraryBadges
             .OrderBy(l => Rank(l.Id))
             .Select(l =>
             {
-                // The key holds the id, not the name, so that a renamed library keeps its custom text and image.
+                // Jellyfin derives a library id from its folder, and renaming a library renames the folder:
+                // the custom text and image of the old key, like its assignment, no longer apply.
                 var key = KeyPrefix + l.Id.ToLowerInvariant();
                 var customText = customTexts
                     .FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase))?.Text;
