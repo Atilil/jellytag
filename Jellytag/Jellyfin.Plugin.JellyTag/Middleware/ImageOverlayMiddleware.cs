@@ -128,7 +128,7 @@ public partial class ImageOverlayMiddleware
 
             capturedBody.Position = 0;
 
-            (Stream resultStream, string contentType) result;
+            (Stream resultStream, string contentType, bool hasBadges) result;
             try
             {
                 result = await overlayService.AddBadgeOverlaysAsync(capturedBody, visibleBadges, imageConfig).ConfigureAwait(false);
@@ -143,8 +143,13 @@ public partial class ImageOverlayMiddleware
 
             await using (result.resultStream.ConfigureAwait(false))
             {
-                result.resultStream.Position = 0;
-                await cacheService.CacheImageAsync(itemId, badgeKey, imageTag, result.resultStream, outputFormat).ConfigureAwait(false);
+                // A cache hit is served as the output format: an image left without badges keeps its
+                // own format, so it stays out of the cache.
+                if (result.hasBadges)
+                {
+                    result.resultStream.Position = 0;
+                    await cacheService.CacheImageAsync(itemId, badgeKey, imageTag, result.resultStream, outputFormat).ConfigureAwait(false);
+                }
 
                 result.resultStream.Position = 0;
                 context.Response.ContentType = result.contentType;

@@ -115,7 +115,7 @@ public partial class JellyTagController : ControllerBase
         }
 
         await using var original = System.IO.File.OpenRead(image.Path);
-        var (stream, contentType) = await _overlayService.AddBadgeOverlaysAsync(original, drawing.Badges, drawing.Settings).ConfigureAwait(false);
+        var (stream, contentType, _) = await _overlayService.AddBadgeOverlaysAsync(original, drawing.Badges, drawing.Settings).ConfigureAwait(false);
         return File(stream, contentType);
     }
 

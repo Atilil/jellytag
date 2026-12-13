@@ -163,7 +163,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     }
 
     /// <inheritdoc />
-    public async Task<(Stream Stream, string ContentType)> AddBadgeOverlaysAsync(Stream originalImage, List<BadgeInfo> badges, ProfileImageConfig imageConfig)
+    public async Task<(Stream Stream, string ContentType, bool HasBadges)> AddBadgeOverlaysAsync(Stream originalImage, List<BadgeInfo> badges, ProfileImageConfig imageConfig)
     {
         var config = Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
@@ -179,7 +179,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         using var image = SKBitmap.Decode(originalBytes);
         if (image == null)
         {
-            return (new MemoryStream(originalBytes), sourceContentType);
+            return (new MemoryStream(originalBytes), sourceContentType, false);
         }
 
         var allPanelGroups = new List<PanelRenderGroup>();
@@ -210,7 +210,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
 
             if (allPanelGroups.Count == 0)
             {
-                return (new MemoryStream(originalBytes), sourceContentType);
+                return (new MemoryStream(originalBytes), sourceContentType, false);
             }
 
             // Draw badges onto image
@@ -240,7 +240,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
             var outputStream = new MemoryStream();
             data.SaveTo(outputStream);
             outputStream.Position = 0;
-            return (outputStream, contentType);
+            return (outputStream, contentType, true);
         }
         finally
         {

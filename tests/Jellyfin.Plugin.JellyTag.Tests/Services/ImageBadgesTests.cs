@@ -22,7 +22,7 @@ public class ImageBadgesTests
     // Shows a badge when its category has a panel in the image type, like the real filter.
     private sealed class FakeFilter : IImageOverlayService
     {
-        public Task<(Stream Stream, string ContentType)> AddBadgeOverlaysAsync(Stream originalImage, List<BadgeInfo> badges, ProfileImageConfig imageConfig) =>
+        public Task<(Stream Stream, string ContentType, bool HasBadges)> AddBadgeOverlaysAsync(Stream originalImage, List<BadgeInfo> badges, ProfileImageConfig imageConfig) =>
             throw new NotSupportedException();
         public bool ShouldShowBadge(BadgeInfo badge, ProfileImageConfig imageConfig) =>
             imageConfig.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels)
