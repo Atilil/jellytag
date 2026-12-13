@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Xml.Linq;
 using Jellyfin.Plugin.JellyTag.Configuration;
 using Microsoft.Extensions.Logging;
@@ -13,10 +12,11 @@ namespace Jellyfin.Plugin.JellyTag.Services;
 public class ImageOverlayService : IImageOverlayService, IDisposable
 {
     private readonly ILogger<ImageOverlayService> _logger;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _svgCache = new();
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SKBitmap?> _rasterCache = new();
-    private readonly SemaphoreSlim _badgeLock = new(1, 1);
-    private bool _badgesLoaded;
+    private readonly BadgeImages _badgeImages;
+
+    // Badge images by file name, decoded on first use; null when a badge has no usable image.
+    private readonly Dictionary<string, LoadedBadge?> _badges = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Lock _badgeLock = new();
     private bool _disposed;
 
     internal const int MinBadgeSizePercent = 5;
@@ -56,9 +56,10 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         { "vostcym", "VOSTCY" }, { "vostwel", "VOSTCY" }
     };
 
-    public ImageOverlayService(ILogger<ImageOverlayService> logger)
+    public ImageOverlayService(ILogger<ImageOverlayService> logger, BadgeImages badgeImages)
     {
         _logger = logger;
+        _badgeImages = badgeImages;
     }
 
     private static BadgePanel? FindPanel(ProfileImageConfig imageConfig, BadgeCategory category) =>
@@ -168,7 +169,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
                 {
                     foreach (var panel in zone.Lines[line].Panels)
                     {
-                        var group = await PreparePanel(panel, line, badges, image.Width, allOwnedBitmaps).ConfigureAwait(false);
+                        var group = PreparePanel(panel, line, badges, image.Width, allOwnedBitmaps);
                         if (group != null) zoneGroups.Add(group);
                     }
                 }
@@ -251,7 +252,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     /// <summary>
     /// Measures the badges of one panel. Returns null when the panel has nothing to draw.
     /// </summary>
-    private async Task<PanelRenderGroup?> PreparePanel(
+    private PanelRenderGroup? PreparePanel(
         BadgePanel panel, int line, List<BadgeInfo> badges, int imageWidth, List<SKBitmap> ownedBitmaps)
     {
         var panelBadges = badges.Where(b => b.Category == panel.Type).ToList();
@@ -268,9 +269,9 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
 
         var sizePercent = Math.Clamp(panel.SizePercent, MinBadgeSizePercent, MaxBadgeSizePercent);
         var group = new PanelRenderGroup { Line = line, Panel = panel };
-        await PrepareBadgeGroup(
+        PrepareBadgeGroup(
             panelBadges, sizePercent, imageWidth, panel.Style == BadgeStyle.Text,
-            group.Sizes, group.Icons, group.SourceBitmaps, group.Filtered, ownedBitmaps).ConfigureAwait(false);
+            group.Sizes, group.Icons, group.SourceBitmaps, group.Filtered, ownedBitmaps);
 
         return group.Filtered.Count == 0 ? null : group;
     }
@@ -278,25 +279,13 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     /// <inheritdoc />
     public void ReloadBadges()
     {
-        _badgeLock.Wait();
-        try
+        lock (_badgeLock)
         {
-            foreach (var badge in _rasterCache.Values)
-            {
-                badge?.Dispose();
-            }
-
-            _rasterCache.Clear();
-            _svgCache.Clear();
-            _badgesLoaded = false;
-        }
-        finally
-        {
-            _badgeLock.Release();
+            ClearBadges();
         }
     }
 
-    private async Task PrepareBadgeGroup(
+    private void PrepareBadgeGroup(
         List<BadgeInfo> badges, int sizePercent, int imageWidth, bool useTextStyle,
         List<SKSizeI> sizes, List<SKBitmap?> icons, List<SKBitmap> sourceBitmaps, List<BadgeInfo> filtered, List<SKBitmap> ownedBitmaps)
     {
@@ -304,11 +293,6 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         {
             var badgeWidth = Math.Max(1, (int)(imageWidth * (sizePercent / 100.0)));
             var badgeHeight = Math.Max(1, (int)(badgeWidth * 0.5));
-            if (badges.Any(b => b.IconFileName.Length > 0))
-            {
-                await EnsureBadgesLoaded().ConfigureAwait(false);
-            }
-
             foreach (var badgeInfo in badges)
             {
                 var text = GetBadgeDisplayText(badgeInfo);
@@ -321,8 +305,6 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         }
         else
         {
-            await EnsureBadgesLoaded().ConfigureAwait(false);
-
             foreach (var badgeInfo in badges)
             {
                 var resourceFileName = badgeInfo.ResourceFileName;
@@ -339,7 +321,8 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
                     continue;
                 }
 
-                if (_svgCache.TryGetValue(resourceFileName, out var svgBytes))
+                var loaded = GetBadge(resourceFileName);
+                if (loaded?.Svg is { } svgBytes)
                 {
                     var ratio = GetSvgAspectRatio(svgBytes);
                     var badgeHeight = Math.Max(1, (int)(badgeWidth / ratio));
@@ -366,7 +349,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
                     continue;
                 }
 
-                if (_rasterCache.TryGetValue(resourceFileName, out var rasterBitmap) && rasterBitmap != null)
+                if (loaded?.Raster is { } rasterBitmap)
                 {
                     var badgeHeight = Math.Max(1, (int)(rasterBitmap.Height * ((double)badgeWidth / rasterBitmap.Width)));
                     sourceBitmaps.Add(rasterBitmap);
@@ -375,7 +358,6 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
                 }
                 else
                 {
-                    // Resource not found in any cache — fall back to text badge
                     var fallbackText = GetBadgeDisplayText(badgeInfo);
                     if (!string.IsNullOrEmpty(fallbackText))
                     {
@@ -390,31 +372,15 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         }
     }
 
-    private async Task EnsureBadgesLoaded()
-    {
-        await _badgeLock.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            if (!_badgesLoaded)
-            {
-                LoadBadges();
-                _badgesLoaded = true;
-            }
-        }
-        finally
-        {
-            _badgeLock.Release();
-        }
-    }
-
     /// <summary>
-    /// The icon of a text badge at the given height, from the embedded badge image or its custom badge.
+    /// The icon of a text badge at the given height, from its badge image.
     /// </summary>
     private SKBitmap? LoadIcon(string fileName, int height, List<SKBitmap> ownedBitmaps)
     {
         if (string.IsNullOrEmpty(fileName) || height < 1) return null;
 
-        if (_svgCache.TryGetValue(fileName, out var svgBytes))
+        var loaded = GetBadge(fileName);
+        if (loaded?.Svg is { } svgBytes)
         {
             var width = Math.Max(1, (int)(height * GetSvgAspectRatio(svgBytes)));
             var bitmap = RasterizeSvg(svgBytes, width, height);
@@ -422,7 +388,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
             return bitmap;
         }
 
-        return _rasterCache.TryGetValue(fileName, out var raster) ? raster : null;
+        return loaded?.Raster;
     }
 
     private static SKBitmap? RasterizeSvg(byte[] svgBytes, int targetWidth, int targetHeight)
@@ -490,170 +456,59 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         return 2f;
     }
 
-    private void LoadBadges()
+    /// <summary>
+    /// The image of a badge, decoded once; null when the badge has no image that decodes.
+    /// </summary>
+    private LoadedBadge? GetBadge(string fileName)
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceNames = assembly.GetManifestResourceNames();
-
-        _logger.LogInformation("Loading badges. Available resources: {Resources}", string.Join(", ", resourceNames));
-
-        var assetsMarker = ".Assets.";
-        var badgeBaseNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var resourceName in resourceNames)
+        lock (_badgeLock)
         {
-            var assetsIdx = resourceName.IndexOf(assetsMarker, StringComparison.OrdinalIgnoreCase);
-            if (assetsIdx < 0) continue;
-
-            var fileName = resourceName[(assetsIdx + assetsMarker.Length)..];
-            if (fileName.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ||
-                fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            if (!_badges.TryGetValue(fileName, out var badge))
             {
-                var baseName = Path.GetFileNameWithoutExtension(fileName);
-                badgeBaseNames.Add(baseName);
+                badge = LoadBadge(Path.GetFileNameWithoutExtension(fileName));
+                _badges[fileName] = badge;
+            }
+
+            return badge;
+        }
+    }
+
+    private LoadedBadge? LoadBadge(string stem)
+    {
+        try
+        {
+            foreach (var image in _badgeImages.Candidates(stem))
+            {
+                if (image.Format == BadgeImageFormat.Svg)
+                {
+                    return new LoadedBadge(image.Data, null);
+                }
+
+                var bitmap = SKBitmap.Decode(image.Data);
+                if (bitmap != null)
+                {
+                    return new LoadedBadge(null, TrimTransparent(bitmap));
+                }
+
+                _logger.LogWarning("Could not decode the {Format} image of badge {Badge}, trying the next one", image.Format, stem);
             }
         }
-
-        var customDir = GetCustomBadgeDir();
-
-        // Custom badges for keys that have no embedded image, such as library badges ("badge-library-<id>").
-        if (customDir != null && Directory.Exists(customDir))
+        catch (Exception ex)
         {
-            foreach (var file in Directory.EnumerateFiles(customDir))
-            {
-                var extension = Path.GetExtension(file).ToLowerInvariant();
-                var stem = Path.GetFileNameWithoutExtension(file);
-                if ((stem.StartsWith("badge-", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("flag-", StringComparison.OrdinalIgnoreCase))
-                    && extension is ".svg" or ".png" or ".jpg" or ".jpeg")
-                {
-                    badgeBaseNames.Add(stem);
-                }
-            }
+            _logger.LogWarning(ex, "Failed to load the image of badge {Badge}", stem);
         }
 
-        foreach (var baseName in badgeBaseNames)
+        return null;
+    }
+
+    private void ClearBadges()
+    {
+        foreach (var badge in _badges.Values)
         {
-            var svgFileName = baseName + ".svg";
-            var pngFileName = baseName + ".png";
-
-            if (customDir != null)
-            {
-                var customSvg = Path.Combine(customDir, svgFileName);
-                if (File.Exists(customSvg))
-                {
-                    try
-                    {
-                        var bytes = File.ReadAllBytes(customSvg);
-                        _svgCache[svgFileName] = bytes;
-                        _logger.LogInformation("Loaded custom SVG badge: {FileName}", svgFileName);
-                        continue;
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to load custom SVG badge: {Path}", customSvg);
-                    }
-                }
-
-                var customPng = Path.Combine(customDir, pngFileName);
-                if (File.Exists(customPng))
-                {
-                    try
-                    {
-                        var customBadge = SKBitmap.Decode(customPng);
-                        if (customBadge != null)
-                        {
-                            customBadge = TrimTransparent(customBadge);
-                            _rasterCache[svgFileName] = customBadge;
-                            _logger.LogInformation("Loaded custom PNG badge: {FileName}", pngFileName);
-                            continue;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to load custom PNG badge: {Path}", customPng);
-                    }
-                }
-
-                var foundJpeg = false;
-                foreach (var ext in new[] { ".jpg", ".jpeg" })
-                {
-                    var customJpg = Path.Combine(customDir, baseName + ext);
-                    if (File.Exists(customJpg))
-                    {
-                        try
-                        {
-                            var customBadge = SKBitmap.Decode(customJpg);
-                            if (customBadge != null)
-                            {
-                                customBadge = TrimTransparent(customBadge);
-                                _rasterCache[svgFileName] = customBadge;
-                                _logger.LogInformation("Loaded custom JPEG badge: {FileName}", baseName + ext);
-                                foundJpeg = true;
-                                break;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Failed to load custom JPEG badge: {Path}", customJpg);
-                        }
-                    }
-                }
-
-                if (foundJpeg) continue;
-            }
-
-            var svgResourceName = resourceNames.FirstOrDefault(r =>
-                r.IndexOf(assetsMarker, StringComparison.OrdinalIgnoreCase) >= 0 &&
-                r.EndsWith(svgFileName, StringComparison.OrdinalIgnoreCase));
-
-            if (svgResourceName != null)
-            {
-                try
-                {
-                    using var stream = assembly.GetManifestResourceStream(svgResourceName);
-                    if (stream != null)
-                    {
-                        using var ms = new MemoryStream();
-                        stream.CopyTo(ms);
-                        _svgCache[svgFileName] = ms.ToArray();
-                        _logger.LogInformation("Loaded embedded SVG badge: {FileName}", svgFileName);
-                        continue;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to load embedded SVG badge: {FileName}", svgFileName);
-                }
-            }
-
-            var pngResourceName = resourceNames.FirstOrDefault(r =>
-                r.IndexOf(assetsMarker, StringComparison.OrdinalIgnoreCase) >= 0 &&
-                r.EndsWith(pngFileName, StringComparison.OrdinalIgnoreCase));
-
-            if (pngResourceName != null)
-            {
-                try
-                {
-                    using var stream = assembly.GetManifestResourceStream(pngResourceName);
-                    if (stream != null)
-                    {
-                        var badge = SKBitmap.Decode(stream);
-                        if (badge != null)
-                        {
-                            badge = TrimTransparent(badge);
-                            _rasterCache[svgFileName] = badge;
-                            _logger.LogInformation("Loaded embedded PNG fallback: {FileName}", pngFileName);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to load embedded PNG badge: {FileName}", pngFileName);
-                }
-            }
+            badge?.Raster?.Dispose();
         }
 
-        _logger.LogInformation("Badge loading complete. SVG: {SvgCount}, Raster: {RasterCount}", _svgCache.Count, _rasterCache.Count);
+        _badges.Clear();
     }
 
     private static SKBitmap TrimTransparent(SKBitmap bitmap)
@@ -691,13 +546,6 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
 
         bitmap.Dispose();
         return trimmed;
-    }
-
-    private static string? GetCustomBadgeDir()
-    {
-        var dataFolder = Plugin.Instance?.BadgeFolderPath;
-        if (string.IsNullOrEmpty(dataFolder)) return null;
-        return Path.Combine(dataFolder, "custom-badges");
     }
 
     private static string GetBadgeDisplayText(BadgeInfo badge)
@@ -888,16 +736,15 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
 
         if (disposing)
         {
-            foreach (var badge in _rasterCache.Values)
+            lock (_badgeLock)
             {
-                badge?.Dispose();
+                ClearBadges();
             }
-
-            _rasterCache.Clear();
-            _svgCache.Clear();
-            _badgeLock.Dispose();
         }
 
         _disposed = true;
     }
+
+    // A badge image as drawing needs it: SVG bytes, rasterized at each size, or a decoded bitmap.
+    private sealed record LoadedBadge(byte[]? Svg, SKBitmap? Raster);
 }
