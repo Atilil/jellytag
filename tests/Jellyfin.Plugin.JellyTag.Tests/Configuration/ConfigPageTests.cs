@@ -59,7 +59,7 @@ public class ConfigPageTests
         Assert.Equal(ImageBadges().Select(e => e.Key).Order(), keys.Order());
     }
 
-    // A Dolby Vision profile has no custom text on the page.
+    // A Dolby Vision profile has no custom badge text on the page.
     [Fact]
     public void DefaultTexts_AreTheCatalogueTexts()
     {

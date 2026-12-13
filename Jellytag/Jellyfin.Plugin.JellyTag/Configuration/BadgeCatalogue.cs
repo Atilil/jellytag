@@ -20,7 +20,7 @@ internal enum BadgeArt
 /// <summary>
 /// A badge whose key is known before any item is read, unlike languages, subtitles and libraries.
 /// </summary>
-/// <param name="Category">The panel that shows it.</param>
+/// <param name="Category">Its category.</param>
 /// <param name="Key">Its badge key.</param>
 /// <param name="Option">The badge option that shows it, as saved in a panel's EnabledBadges.</param>
 /// <param name="Rank">Its place within its category, best first: the "Highest" mode keeps the lowest.</param>
@@ -51,7 +51,8 @@ internal sealed record FixedBadge(
 
 /// <summary>
 /// Every fixed badge, described once: detection, drawing, the defaults and the custom badge endpoints
-/// read it. Adding a fixed badge means one entry here plus its detection rule.
+/// read it. Adding a fixed badge means one entry here, its detection rule, and its checkbox in the
+/// config page's lists (ConfigPageTests fails until they match).
 /// </summary>
 internal static class BadgeCatalogue
 {
@@ -176,7 +177,7 @@ internal static class BadgeCatalogue
     private static FixedBadge Image(BadgeCategory category, string key, int rank, string text, bool onByDefault = true) =>
         new(category, key, key, rank, text, BadgeArt.Image, onByDefault);
 
-    // Off by default; its text is fixed, the config page offers no custom text for it.
+    // Off by default; its text is fixed, the config page offers no custom badge text for it.
     private static FixedBadge DvProfileEntry(string profile) =>
         new(BadgeCategory.Hdr, DvProfileKey(profile), DvProfileOption, DvProfileRank, "DV P" + profile, BadgeArt.Image, OnByDefault: false);
 }

@@ -44,7 +44,7 @@ public class BadgeCatalogueTests
     private static MediaStream AudioStream(string codec, string profile, int channels) =>
         new() { Type = MediaStreamType.Audio, Codec = codec, Profile = profile, Channels = channels };
 
-    // Inputs that reach every branch of the detection rules.
+    // Inputs that reach every branch of the detection rules: a new rule needs its input here.
     private static IEnumerable<BadgeInfo> EveryDetectableBadge()
     {
         var videos = new List<MediaStream>();
