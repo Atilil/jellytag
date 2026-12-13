@@ -104,13 +104,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
                 && IsLanguageShown(QualityDetectionService.SubtitleLanguage(badge.BadgeKey), panel);
         }
 
-        // For other categories, check EnabledBadges list
-        if (panel.EnabledBadges.Count == 0)
-        {
-            return false;
-        }
-
-        return panel.EnabledBadges.Contains(badge.BadgeKey, StringComparer.OrdinalIgnoreCase);
+        return panel.IsOptionTicked(badge.BadgeKey);
     }
 
     /// <summary>
@@ -764,7 +758,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     /// <summary>
     /// Resolves colors for a badge, checking per-badge-type overrides in the panel first.
     /// </summary>
-    private static (string bg, string text, byte opacity, int cornerRadius) ResolveBadgeStyle(BadgeInfo badge, BadgePanel panel)
+    internal static (string bg, string text, byte opacity, int cornerRadius) ResolveBadgeStyle(BadgeInfo badge, BadgePanel panel)
     {
         var bgColor = panel.TextBgColor ?? "#000000";
         var textColor = panel.TextColor ?? "#FFFFFF";

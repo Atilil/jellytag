@@ -28,7 +28,7 @@ public class BadgeAssetsTests
     {
         var resources = EmbeddedAssets();
         var missing = QualityDetectionService.KnownDvProfiles
-            .Select(profile => QualityDetectionService.DvProfileFileName($"DV P{profile}"))
+            .Select(profile => QualityDetectionService.DvProfileFileName(profile))
             .Where(file => !resources.Contains(file));
 
         Assert.Empty(missing);
