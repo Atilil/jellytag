@@ -154,7 +154,7 @@ public class ImageTypeConfig
         Enabled = false, Order = 5, Position = BadgePosition.BottomRight,
         Layout = BadgeLayout.Vertical, SizePercent = sizePercent, MarginPercent = 2.5f, GapPercent = 10f,
         Style = BadgeStyle.Text,
-        EnabledBadges = new List<string> { "runtime" }
+        EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Runtime)
     };
 
     // Optional rating panel: off by default, like the video length.
@@ -166,7 +166,7 @@ public class ImageTypeConfig
         Layout = BadgeLayout.Horizontal, SizePercent = sizePercent, MarginPercent = 2.5f, GapPercent = 10f,
         ShowMode = BadgeDisplayMode.All,
         Style = BadgeStyle.Text,
-        EnabledBadges = new List<string> { "rating", "critic" }
+        EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Rating)
     };
 
     // Null in configurations saved before 3.2.0: filled from the VOST settings below by
@@ -388,7 +388,7 @@ public class PluginConfiguration : BasePluginConfiguration
         if (ShowDtsX == true) audioBadges.Add("dtsx");
         if (ShowTrueHD == true) audioBadges.Add("truehd");
         if (ShowDtsHdMa == true) audioBadges.Add("dtshdma");
-        if (ShowChannelBadge == true) audioBadges.AddRange(BadgeKeys.ChannelLayouts);
+        if (ShowChannelBadge == true) audioBadges.AddRange(BadgeCatalogue.ChannelLayouts);
 
         var langMode = LanguageBadgeMode ?? Configuration.LanguageBadgeMode.All;
 
@@ -521,25 +521,25 @@ public class PluginConfiguration : BasePluginConfiguration
         {
             Enabled = true, Order = 0, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 15, MarginPercent = 2f, GapPercent = 5f,
-            EnabledBadges = new List<string> { "4k", "1080p", "720p", "sd" }
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Resolution)
         };
         config.HdrPanel = new BadgePanelSettings
         {
             Enabled = true, Order = 1, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 15, MarginPercent = 2f, GapPercent = 10f,
-            EnabledBadges = new List<string> { "hdr10", "hdr10plus", "dv", "hlg", "3d" }
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Hdr)
         };
         config.CodecPanel = new BadgePanelSettings
         {
             Enabled = true, Order = 2, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 15, MarginPercent = 2f, GapPercent = 10f,
-            EnabledBadges = new List<string> { "h264", "hevc", "av1", "vp9" }
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Codec)
         };
         config.AudioPanel = new BadgePanelSettings
         {
             Enabled = true, Order = 3, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 15, MarginPercent = 2f, GapPercent = 10f,
-            EnabledBadges = ["atmos", "dtsx", "truehd", "dtshdma", .. BadgeKeys.ChannelLayouts]
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Audio)
         };
         config.LanguagePanel = new BadgePanelSettings
         {
@@ -563,25 +563,25 @@ public class PluginConfiguration : BasePluginConfiguration
         {
             Enabled = true, Order = 0, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 10, MarginPercent = 2.5f, GapPercent = 10f,
-            EnabledBadges = new List<string> { "4k", "1080p", "720p", "sd" }
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Resolution)
         };
         config.HdrPanel = new BadgePanelSettings
         {
             Enabled = true, Order = 1, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 10, MarginPercent = 2.5f, GapPercent = 10f,
-            EnabledBadges = new List<string> { "hdr10", "hdr10plus", "dv", "hlg", "3d" }
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Hdr)
         };
         config.CodecPanel = new BadgePanelSettings
         {
             Enabled = false, Order = 2, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 10, MarginPercent = 2.5f, GapPercent = 10f,
-            EnabledBadges = new List<string> { "h264", "hevc", "av1", "vp9" }
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Codec)
         };
         config.AudioPanel = new BadgePanelSettings
         {
             Enabled = true, Order = 3, Position = BadgePosition.TopLeft,
             Layout = BadgeLayout.Vertical, SizePercent = 10, MarginPercent = 2.5f, GapPercent = 10f,
-            EnabledBadges = ["atmos", "dtsx", "truehd", "dtshdma", .. BadgeKeys.ChannelLayouts]
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.Audio)
         };
         config.LanguagePanel = new BadgePanelSettings
         {

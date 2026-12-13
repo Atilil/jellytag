@@ -204,7 +204,7 @@ public static class ConfigMigration
         if (channel == null) return overrides;
 
         var result = overrides.Where(o => o != channel).ToList();
-        foreach (var key in BadgeKeys.ChannelLayouts)
+        foreach (var key in BadgeCatalogue.ChannelLayouts)
         {
             if (result.Any(o => o.BadgeKey == key)) continue;
             result.Add(new BadgeTypeStyleOverride

@@ -110,6 +110,17 @@ The stable name of a badge (`4k`, `atmos`, `h264`), used to attach custom badges
 and color overrides to it.
 _Avoid_: Badge id, badge type
 
+**Fixed badge**:
+A badge whose key is known before any item is read: resolution, HDR, codec,
+audio, Dolby Vision profile, rating, video length. Language, subtitle and
+library badges are computed per item instead.
+_Avoid_: Static badge, built-in badge
+
+**Badge catalogue**:
+The single description of every fixed badge on the server: its category, badge
+option, rank, default text and image.
+_Avoid_: Badge list, badge registry
+
 **Badge option**:
 What the user ticks in a panel to show some badges. A badge option covers one
 badge key, or several (Channel layout covers 7.1, 5.1 and stereo; Dolby Vision

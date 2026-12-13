@@ -208,14 +208,27 @@ public class QualityDetectionService : IQualityDetectionService
         return badges;
     }
 
-    private static BadgeInfo RatingBadge(string key, string text) => new()
+    private static BadgeInfo RatingBadge(string key, string text) => BadgeCatalogue.Badge(BadgeCategory.Rating, key, text);
+
+    /// <summary>
+    /// Badges of the item itself rather than of its media streams: video length and 3D.
+    /// </summary>
+    internal static List<BadgeInfo> DetectItemBadges(Video video)
     {
-        Category = BadgeCategory.Rating,
-        BadgeKey = key,
-        ResourceFileName = string.Empty,
-        DisplayText = text,
-        IconFileName = $"badge-{key}.svg"
-    };
+        var badges = new List<BadgeInfo>();
+        var runtimeText = FormatRuntime(video.RunTimeTicks);
+        if (runtimeText != null)
+        {
+            badges.Add(BadgeCatalogue.Badge(BadgeCategory.Runtime, "runtime", runtimeText));
+        }
+
+        if (video.Video3DFormat.HasValue)
+        {
+            badges.Add(BadgeCatalogue.Badge(BadgeCategory.Hdr, "3d"));
+        }
+
+        return badges;
+    }
 
     private void DetectBadgesFromVideo(Video video, List<BadgeInfo> badges)
     {
@@ -246,31 +259,10 @@ public class QualityDetectionService : IQualityDetectionService
                 }
             }
 
-            // Runtime detection (item-level, only for actual movies/episodes, not series/season aggregates)
-            if (includeResolution)
+            // The video length of a movie or an episode only, not the one of a series' best episode.
+            foreach (var badge in DetectItemBadges(video).Where(b => includeResolution || b.Category != BadgeCategory.Runtime))
             {
-                var runtimeText = FormatRuntime(video.RunTimeTicks);
-                if (runtimeText != null)
-                {
-                    AddUnique(new BadgeInfo
-                    {
-                        Category = BadgeCategory.Runtime,
-                        BadgeKey = "runtime",
-                        ResourceFileName = string.Empty,
-                        DisplayText = runtimeText
-                    });
-                }
-            }
-
-            // 3D detection (item-level)
-            if (video.Video3DFormat.HasValue)
-            {
-                AddUnique(new BadgeInfo
-                {
-                    Category = BadgeCategory.Hdr,
-                    BadgeKey = "3d",
-                    ResourceFileName = "badge-3d.svg"
-                });
+                AddUnique(badge);
             }
 
             // A subtitle language may have its audio in another version of the item.
@@ -334,20 +326,7 @@ public class QualityDetectionService : IQualityDetectionService
     /// </summary>
     internal static List<BadgeInfo> OrderBestFirst(IEnumerable<BadgeInfo> badges) => badges.OrderBy(GetBadgeRank).ToList();
 
-    private static int GetBadgeRank(BadgeInfo badge)
-    {
-        return badge.Category switch
-        {
-            BadgeCategory.Resolution => badge.BadgeKey switch { "4k" => 0, "1080p" => 1, "720p" => 2, "sd" => 3, _ => 4 },
-            BadgeCategory.Hdr => badge.BadgeKey switch { "dv" => 0, var key when BadgeKeys.IsDvProfile(key) => 1, "hdr10plus" => 2, "hlg" => 3, "hdr10" => 4, "3d" => 10, _ => 5 },
-            BadgeCategory.Audio => badge.BadgeKey switch
-            {
-                "atmos" => 0, "truehd" => 1, "dtsx" => 2, "dtshdma" => 3,
-                "7.1" => 4, "5.1" => 5, "stereo" => 6, _ => 7
-            },
-            _ => 0
-        };
-    }
+    private static int GetBadgeRank(BadgeInfo badge) => BadgeCatalogue.Find(badge.Category, badge.BadgeKey)?.Rank ?? 0;
 
     private static List<BadgeInfo> DetectBadgesFromMediaSource(MediaSourceInfo mediaSource, bool includeResolution)
     {
@@ -374,22 +353,17 @@ public class QualityDetectionService : IQualityDetectionService
             badges.AddRange(DetectHdr(videoStream));
 
             // Video codec detection
-            var codec = videoStream.Codec?.ToLowerInvariant() ?? string.Empty;
-            if (codec is "h264" or "avc")
+            var codec = (videoStream.Codec?.ToLowerInvariant() ?? string.Empty) switch
             {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "h264", ResourceFileName = "badge-h264.svg" });
-            }
-            else if (codec is "hevc" or "h265")
+                "h264" or "avc" => "h264",
+                "hevc" or "h265" => "hevc",
+                "av1" => "av1",
+                "vp9" => "vp9",
+                _ => null
+            };
+            if (codec != null)
             {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "hevc", ResourceFileName = "badge-hevc.svg" });
-            }
-            else if (codec == "av1")
-            {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "av1", ResourceFileName = "badge-av1.svg" });
-            }
-            else if (codec == "vp9")
-            {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "vp9", ResourceFileName = "badge-vp9.svg" });
+                badges.Add(BadgeCatalogue.Badge(BadgeCategory.Codec, codec));
             }
         }
 
@@ -542,19 +516,6 @@ public class QualityDetectionService : IQualityDetectionService
         return badges;
     }
 
-    /// <summary>
-    /// Dolby Vision profiles as "5", "7" or "8.1". Profiles 8 and 10 come in variants named after
-    /// the base layer compatibility ID (1 = HDR10, 2 = SDR, 4 = HLG).
-    /// FEL and MEL (profile 7) are not exposed by Jellyfin.
-    /// </summary>
-    internal static readonly string[] KnownDvProfiles = ["5", "7", "8.1", "8.2", "8.4", "10.0", "10.1", "10.2", "10.4"];
-
-    /// <summary>
-    /// "8.1" -> "badge-dvp8_1.svg". A profile without its SVG is drawn as text.
-    /// </summary>
-    internal static string DvProfileFileName(string profile) =>
-        $"badge-{BadgeKeys.DvProfileKey(profile).Replace('.', '_')}.svg";
-
     internal static string? DvProfile(int? profile, int? compatibilityId)
     {
         if (profile is not > 0)
@@ -584,37 +545,28 @@ public class QualityDetectionService : IQualityDetectionService
             or VideoRangeType.DOVIWithHDR10Plus
             or VideoRangeType.DOVIWithELHDR10Plus)
         {
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "dv", ResourceFileName = "badge-dv.svg" });
+            badges.Add(BadgeCatalogue.Badge(BadgeCategory.Hdr, "dv"));
 
             // Optional badge (off by default): the profile, e.g. "DV P8.1" from badge-dvp8_1.svg.
             var profile = DvProfile(videoStream.DvProfile, videoStream.DvBlSignalCompatibilityId);
             if (profile != null)
             {
-                badges.Add(new BadgeInfo
-                {
-                    Category = BadgeCategory.Hdr,
-                    BadgeKey = BadgeKeys.DvProfileKey(profile),
-                    ResourceFileName = DvProfileFileName(profile),
-                    DisplayText = $"DV P{profile}"
-                });
+                var entry = BadgeCatalogue.Find(BadgeCatalogue.DvProfileKey(profile))!;
+                badges.Add(entry.ToBadge(entry.Text));
             }
         }
 
-        if (rangeType is VideoRangeType.HDR10Plus or VideoRangeType.DOVIWithHDR10Plus or VideoRangeType.DOVIWithELHDR10Plus)
+        string? baseLayer = rangeType switch
         {
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "hdr10plus", ResourceFileName = "badge-hdr10plus.svg" });
-        }
-        else if (rangeType is VideoRangeType.HLG or VideoRangeType.DOVIWithHLG)
+            VideoRangeType.HDR10Plus or VideoRangeType.DOVIWithHDR10Plus or VideoRangeType.DOVIWithELHDR10Plus => "hdr10plus",
+            VideoRangeType.HLG or VideoRangeType.DOVIWithHLG => "hlg",
+            VideoRangeType.HDR10 or VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL => "hdr10",
+            _ when badges.Count == 0 && videoStream.VideoRange == VideoRange.HDR => "hdr",
+            _ => null
+        };
+        if (baseLayer != null)
         {
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "hlg", ResourceFileName = "badge-hlg.svg" });
-        }
-        else if (rangeType is VideoRangeType.HDR10 or VideoRangeType.DOVIWithHDR10 or VideoRangeType.DOVIWithEL)
-        {
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "hdr10", ResourceFileName = "badge-hdr10.svg" });
-        }
-        else if (badges.Count == 0 && videoStream.VideoRange == VideoRange.HDR)
-        {
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "hdr", ResourceFileName = "badge-hdr.svg" });
+            badges.Add(BadgeCatalogue.Badge(BadgeCategory.Hdr, baseLayer));
         }
 
         return badges;
@@ -672,33 +624,31 @@ public class QualityDetectionService : IQualityDetectionService
                 formats.Add("dtshdma");
         }
 
-        foreach (var key in new[] { "atmos", "truehd", "dtsx", "dtshdma" }.Where(formats.Contains))
+        badges.AddRange(OrderBestFirst(formats.Select(key => BadgeCatalogue.Badge(BadgeCategory.Audio, key))));
+
+        string? layout = bestChannels switch
         {
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Audio, BadgeKey = key, ResourceFileName = $"badge-{key}.svg" });
+            >= 8 => "7.1",
+            >= 6 => "5.1",
+            >= 2 => "stereo",
+            _ => null
+        };
+        if (layout != null)
+        {
+            badges.Add(BadgeCatalogue.Badge(BadgeCategory.Audio, layout));
         }
-
-
-        if (bestChannels >= 8)
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Audio, BadgeKey = "7.1", ResourceFileName = "badge-7_1.svg" });
-        else if (bestChannels >= 6)
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Audio, BadgeKey = "5.1", ResourceFileName = "badge-5_1.svg" });
-        else if (bestChannels >= 2)
-            badges.Add(new BadgeInfo { Category = BadgeCategory.Audio, BadgeKey = "stereo", ResourceFileName = "badge-stereo.svg" });
 
         return badges;
     }
 
-    private static BadgeInfo CreateResolutionBadge(VideoQuality quality)
+    private static BadgeInfo CreateResolutionBadge(VideoQuality quality) => BadgeCatalogue.Badge(BadgeCategory.Resolution, quality switch
     {
-        return quality switch
-        {
-            VideoQuality.UHD4K => new BadgeInfo { Category = BadgeCategory.Resolution, BadgeKey = "4k", ResourceFileName = "badge-4k.svg" },
-            VideoQuality.FHD1080p => new BadgeInfo { Category = BadgeCategory.Resolution, BadgeKey = "1080p", ResourceFileName = "badge-1080p.svg" },
-            VideoQuality.HD720p => new BadgeInfo { Category = BadgeCategory.Resolution, BadgeKey = "720p", ResourceFileName = "badge-720p.svg" },
-            VideoQuality.SD => new BadgeInfo { Category = BadgeCategory.Resolution, BadgeKey = "sd", ResourceFileName = "badge-sd.svg" },
-            _ => new BadgeInfo { Category = BadgeCategory.Resolution, BadgeKey = "unknown", ResourceFileName = string.Empty }
-        };
-    }
+        VideoQuality.UHD4K => "4k",
+        VideoQuality.FHD1080p => "1080p",
+        VideoQuality.HD720p => "720p",
+        VideoQuality.SD => "sd",
+        _ => throw new ArgumentOutOfRangeException(nameof(quality), quality, "No badge for an unknown resolution")
+    });
 
     private VideoQuality GetQualityFromVideo(Video video)
     {

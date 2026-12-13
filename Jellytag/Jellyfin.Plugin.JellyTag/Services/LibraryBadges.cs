@@ -48,7 +48,7 @@ internal static class LibraryBadges
 
                     // Custom badges only: no library badge is embedded, so without a custom badge
                     // the image style falls back to text.
-                    ResourceFileName = "badge-" + key + ".svg",
+                    ResourceFileName = BadgeCatalogue.FileStem(key) + ".svg",
                     DisplayText = ImageOverlayService.CustomBadgeText(key, customTexts) ?? l.Name
                 };
             })
