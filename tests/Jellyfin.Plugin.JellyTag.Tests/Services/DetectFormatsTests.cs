@@ -56,8 +56,19 @@ public class DetectFormatsTests
     [Fact]
     public void DolbyVisionProfile_UsesItsImage()
     {
-        var badge = QualityDetectionService.DetectHdr(Video(Pq, 8, 1)).Single(b => b.BadgeKey == "dvprofile");
+        var badge = QualityDetectionService.DetectHdr(Video(Pq, 8, 1)).Single(b => b.BadgeKey == "dvp8.1");
         Assert.Equal("badge-dvp8_1.svg", badge.ResourceFileName);
+    }
+
+    [Fact]
+    public void DolbyVisionProfile_RanksRightAfterDolbyVision()
+    {
+        var detected = QualityDetectionService.DetectHdr(Video(Pq, 8, 1));
+        detected.Reverse();
+
+        var ordered = QualityDetectionService.OrderBestFirst(detected).Select(b => b.DisplayText ?? b.BadgeKey);
+
+        Assert.Equal(["dv", "DV P8.1", "hdr10"], ordered);
     }
 
     private static string Audio(string codec, string profile, int channels) =>

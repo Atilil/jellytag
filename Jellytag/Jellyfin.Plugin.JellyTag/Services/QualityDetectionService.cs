@@ -339,7 +339,7 @@ public class QualityDetectionService : IQualityDetectionService
         return badge.Category switch
         {
             BadgeCategory.Resolution => badge.BadgeKey switch { "4k" => 0, "1080p" => 1, "720p" => 2, "sd" => 3, _ => 4 },
-            BadgeCategory.Hdr => badge.BadgeKey switch { "dv" => 0, "dvprofile" => 1, "hdr10plus" => 2, "hlg" => 3, "hdr10" => 4, "3d" => 10, _ => 5 },
+            BadgeCategory.Hdr => badge.BadgeKey switch { "dv" => 0, var key when BadgeKeys.IsDvProfile(key) => 1, "hdr10plus" => 2, "hlg" => 3, "hdr10" => 4, "3d" => 10, _ => 5 },
             BadgeCategory.Audio => badge.BadgeKey switch
             {
                 "atmos" => 0, "truehd" => 1, "dtsx" => 2, "dtshdma" => 3,
@@ -593,7 +593,7 @@ public class QualityDetectionService : IQualityDetectionService
                 badges.Add(new BadgeInfo
                 {
                     Category = BadgeCategory.Hdr,
-                    BadgeKey = "dvprofile",
+                    BadgeKey = BadgeKeys.DvProfile(profile["DV P".Length..]),
                     ResourceFileName = DvProfileFileName(profile),
                     DisplayText = profile
                 });
