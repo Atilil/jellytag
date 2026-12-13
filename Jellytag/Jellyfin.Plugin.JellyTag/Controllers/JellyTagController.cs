@@ -102,17 +102,9 @@ public partial class JellyTagController : ControllerBase
     }
 
     // Badges named by their key take their text from the given list; badges with a text of their
-    // own (ratings, video length) keep it. A copy: detected badges are cached and shared.
+    // own (ratings, video length) keep it.
     private static BadgeInfo WithText(BadgeInfo badge, IEnumerable<BadgeTextOverride> texts) =>
-        !string.IsNullOrEmpty(badge.DisplayText) ? badge : new BadgeInfo
-        {
-            Category = badge.Category,
-            BadgeKey = badge.BadgeKey,
-            ResourceFileName = badge.ResourceFileName,
-            DisplayText = ImageOverlayService.BadgeText(badge.BadgeKey, texts),
-            HasMatchingAudio = badge.HasMatchingAudio,
-            IconFileName = badge.IconFileName
-        };
+        !string.IsNullOrEmpty(badge.DisplayText) ? badge : badge.WithDisplayText(ImageOverlayService.BadgeText(badge.BadgeKey, texts));
 
     /// <summary>
     /// Clears the image cache.

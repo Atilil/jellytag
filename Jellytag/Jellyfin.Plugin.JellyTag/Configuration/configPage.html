@@ -646,7 +646,7 @@
             return null;
         }
 
-        // Empty lines and empty zones are not kept (Q21).
+        // Empty lines and empty zones are not kept.
         function prune(img) {
             img.Zones.forEach(function(z) { z.Lines = z.Lines.filter(function(l) { return l.Panels.length > 0; }); });
             img.Zones = img.Zones.filter(function(z) { return z.Lines.length > 0; });

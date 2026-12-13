@@ -298,6 +298,11 @@ check "preview: no zones, original poster" "$(original "$title")" "$(preview "$(
 check "preview: nothing saved" "$saved" "$(settings | jq -c "$paths poster")"
 text=$(jq -c '(.Zones[].Lines[].Panels[] | select(.Type == "Resolution") | .Style) = "Text"' <<<"$saved")
 check "preview: custom text not saved yet is drawn" true "$([[ $(preview "$text" '[{"Key":"4k","Text":"UHD"}]') != $(preview "$text") ]] && echo true || echo false)"
+id=$(item "JT Best Audio")
+check "preview: audio highest, same image as the served poster" "$(served "$id")" "$(preview "$saved")"
+config '(panel("Audio") | .ShowMode) = "DefaultTrack"'
+check "preview: audio default track, same image as the served poster" "$(served "$id")" "$(preview "$(settings | jq -c "$paths poster")")"
+config '(panel("Audio") | .ShowMode) = "Highest"'
 
 # --- Episodes (#22): drawn with the thumbnail settings, left alone when switched off
 

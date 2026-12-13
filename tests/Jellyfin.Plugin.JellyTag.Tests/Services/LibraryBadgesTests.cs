@@ -29,7 +29,7 @@ public class LibraryBadgesTests
         Assert.Equal("REMUX", Assert.Single(LibraryBadges.For([Remux], config)).DisplayText);
     }
 
-    // Q17: assigned libraries first, in the order of the table, then the others as Jellyfin lists them.
+    // Assigned libraries first, in the order of the table, then the others as Jellyfin lists them.
     [Fact]
     public void Badges_FollowTheAssignmentTable()
     {

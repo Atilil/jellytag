@@ -101,4 +101,17 @@ public class BadgeInfo
     /// Embedded image drawn before the text of a text badge (rating badges). Empty for none.
     /// </summary>
     public string IconFileName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Copy with another text. Detected badges are cached and shared, so a badge that needs a
+    /// different text for one render is copied, never changed.
+    /// </summary>
+    /// <param name="displayText">Text of the copy; null to use the text named by the key.</param>
+    /// <returns>The copy.</returns>
+    public BadgeInfo WithDisplayText(string? displayText)
+    {
+        var copy = (BadgeInfo)MemberwiseClone();
+        copy.DisplayText = displayText;
+        return copy;
+    }
 }

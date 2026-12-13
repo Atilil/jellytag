@@ -40,7 +40,7 @@ public class BadgeSettingsResolverTests
         Assert.Equal(Anime.Id, ProfileOf(config, "anime"));
     }
 
-    // Q16: one library assigned to "no profile" removes the badges, whatever the other libraries say.
+    // One library assigned to "no profile" removes the badges, whatever the other libraries say.
     [Fact]
     public void OneLibraryWithoutProfile_RemovesTheBadges()
     {
@@ -51,7 +51,7 @@ public class BadgeSettingsResolverTests
         Assert.Null(ProfileOf(config, "anime", "all"));
     }
 
-    // Q16: otherwise the highest assignment in the table wins, not the order Jellyfin lists the libraries in.
+    // Otherwise the highest assignment in the table wins, not the order Jellyfin lists the libraries in.
     [Fact]
     public void SeveralLibraries_TheFirstAssignmentOfTheTableWins()
     {

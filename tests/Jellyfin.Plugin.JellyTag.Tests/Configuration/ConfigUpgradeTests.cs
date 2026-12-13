@@ -73,7 +73,7 @@ public class ConfigUpgradeTests
         return writer.ToString();
     }
 
-    // U12: once converted, the 3.x settings are no longer written; config-3.x-backup.json keeps them.
+    // Once converted, the 3.x settings are no longer written; config-3.x-backup.json keeps them.
     [Fact]
     public void ConvertedSettings_LeaveThe3xFieldsOut()
     {

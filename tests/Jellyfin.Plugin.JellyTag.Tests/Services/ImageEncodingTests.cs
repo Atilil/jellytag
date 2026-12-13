@@ -4,7 +4,7 @@ using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.JellyTag.Tests.Services;
 
-// Q14: a clear logo is a transparent PNG and JPEG has no alpha channel. The pixels themselves are
+// A clear logo is a transparent PNG and JPEG has no alpha channel. The pixels themselves are
 // checked by the integration tests: drawing needs the native Skia library of a Jellyfin server.
 public class ImageEncodingTests
 {
