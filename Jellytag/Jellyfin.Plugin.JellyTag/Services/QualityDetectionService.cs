@@ -543,19 +543,19 @@ public class QualityDetectionService : IQualityDetectionService
     }
 
     /// <summary>
-    /// Formats a Dolby Vision profile as "DV P5", "DV P7" or "DV P8.1". Profiles 8 and 10 come in
-    /// variants named after the base layer compatibility ID (1 = HDR10, 2 = SDR, 4 = HLG).
+    /// Dolby Vision profiles as "5", "7" or "8.1". Profiles 8 and 10 come in variants named after
+    /// the base layer compatibility ID (1 = HDR10, 2 = SDR, 4 = HLG).
     /// FEL and MEL (profile 7) are not exposed by Jellyfin.
     /// </summary>
     internal static readonly string[] KnownDvProfiles = ["5", "7", "8.1", "8.2", "8.4", "10.0", "10.1", "10.2", "10.4"];
 
     /// <summary>
-    /// "DV P8.1" -> "badge-dvp8_1.svg". A profile without its SVG is drawn as text.
+    /// "8.1" -> "badge-dvp8_1.svg". A profile without its SVG is drawn as text.
     /// </summary>
-    internal static string DvProfileFileName(string profileText) =>
-        $"badge-dvp{profileText["DV P".Length..].Replace('.', '_')}.svg";
+    internal static string DvProfileFileName(string profile) =>
+        $"badge-{BadgeKeys.DvProfileKey(profile).Replace('.', '_')}.svg";
 
-    internal static string? FormatDvProfile(int? profile, int? compatibilityId)
+    internal static string? DvProfile(int? profile, int? compatibilityId)
     {
         if (profile is not > 0)
         {
@@ -563,8 +563,8 @@ public class QualityDetectionService : IQualityDetectionService
         }
 
         return profile is 8 or 10 && compatibilityId is not null
-            ? $"DV P{profile}.{compatibilityId}"
-            : $"DV P{profile}";
+            ? $"{profile}.{compatibilityId}"
+            : $"{profile}";
     }
 
     /// <summary>
@@ -587,15 +587,15 @@ public class QualityDetectionService : IQualityDetectionService
             badges.Add(new BadgeInfo { Category = BadgeCategory.Hdr, BadgeKey = "dv", ResourceFileName = "badge-dv.svg" });
 
             // Optional badge (off by default): the profile, e.g. "DV P8.1" from badge-dvp8_1.svg.
-            var profile = FormatDvProfile(videoStream.DvProfile, videoStream.DvBlSignalCompatibilityId);
+            var profile = DvProfile(videoStream.DvProfile, videoStream.DvBlSignalCompatibilityId);
             if (profile != null)
             {
                 badges.Add(new BadgeInfo
                 {
                     Category = BadgeCategory.Hdr,
-                    BadgeKey = BadgeKeys.DvProfile(profile["DV P".Length..]),
+                    BadgeKey = BadgeKeys.DvProfileKey(profile),
                     ResourceFileName = DvProfileFileName(profile),
-                    DisplayText = profile
+                    DisplayText = $"DV P{profile}"
                 });
             }
         }

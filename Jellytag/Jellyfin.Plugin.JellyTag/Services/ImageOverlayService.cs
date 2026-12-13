@@ -104,14 +104,8 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
                 && IsLanguageShown(QualityDetectionService.SubtitleLanguage(badge.BadgeKey), panel);
         }
 
-        return IsBadgeOptionTicked(badge.BadgeKey, panel);
+        return panel.IsOptionTicked(badge.BadgeKey);
     }
-
-    /// <summary>
-    /// Whether the panel's ticked badge options cover the badge key.
-    /// </summary>
-    internal static bool IsBadgeOptionTicked(string badgeKey, BadgePanel panel) =>
-        panel.EnabledBadges.Contains(BadgeKeys.OptionOf(badgeKey), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Applies a language or subtitle panel's filter: undefined ("und") tracks, then the

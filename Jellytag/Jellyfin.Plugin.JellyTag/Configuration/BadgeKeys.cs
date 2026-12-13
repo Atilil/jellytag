@@ -16,13 +16,18 @@ internal static class BadgeKeys
     /// </summary>
     internal const string DvProfileOption = "dvprofile";
 
+    private const string DvProfilePrefix = "dvp";
+
     /// <summary>
     /// "8.1" -> "dvp8.1", the key the config page stores the profile's colors under.
     /// </summary>
-    internal static string DvProfile(string profile) => "dvp" + profile;
+    internal static string DvProfileKey(string profile) => DvProfilePrefix + profile;
 
+    /// <summary>
+    /// Any "dvp" key counts, profiles the config page does not list included: the option shows them too.
+    /// </summary>
     internal static bool IsDvProfile(string badgeKey) =>
-        badgeKey.StartsWith("dvp", StringComparison.OrdinalIgnoreCase)
+        badgeKey.StartsWith(DvProfilePrefix, StringComparison.OrdinalIgnoreCase)
         && !string.Equals(badgeKey, DvProfileOption, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>

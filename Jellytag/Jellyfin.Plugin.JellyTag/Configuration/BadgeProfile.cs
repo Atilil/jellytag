@@ -171,6 +171,12 @@ public class BadgePanel
     // Subtitle panel only
     public bool SubtitlesWithoutAudioOnly { get; set; } = true;
     public SubtitleLabel SubtitleLabel { get; set; } = SubtitleLabel.Code;
+
+    /// <summary>
+    /// Whether the panel's ticked badge options cover the badge key.
+    /// </summary>
+    internal bool IsOptionTicked(string badgeKey) =>
+        EnabledBadges.Contains(BadgeKeys.OptionOf(badgeKey), StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>

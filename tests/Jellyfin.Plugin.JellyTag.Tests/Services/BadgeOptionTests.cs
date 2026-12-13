@@ -1,5 +1,4 @@
 using Jellyfin.Plugin.JellyTag.Configuration;
-using Jellyfin.Plugin.JellyTag.Services;
 
 namespace Jellyfin.Plugin.JellyTag.Tests.Services;
 
@@ -14,13 +13,13 @@ public class BadgeOptionTests
     [InlineData("dvp10.4")]
     public void DvProfileOption_ShowsEveryProfile(string badgeKey)
     {
-        Assert.True(ImageOverlayService.IsBadgeOptionTicked(badgeKey, Hdr("dv", "dvprofile")));
-        Assert.False(ImageOverlayService.IsBadgeOptionTicked(badgeKey, Hdr("dv")));
+        Assert.True(Hdr("dv", "dvprofile").IsOptionTicked(badgeKey));
+        Assert.False(Hdr("dv").IsOptionTicked(badgeKey));
     }
 
     [Fact]
     public void DvProfileOption_DoesNotShowDolbyVision()
     {
-        Assert.False(ImageOverlayService.IsBadgeOptionTicked("dv", Hdr("dvprofile")));
+        Assert.False(Hdr("dvprofile").IsOptionTicked("dv"));
     }
 }
