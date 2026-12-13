@@ -434,7 +434,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     }
 
     /// <summary>
-    /// The icon of a text badge at the given height, from the embedded or uploaded badge image.
+    /// The icon of a text badge at the given height, from the embedded badge image or its custom badge.
     /// </summary>
     private SKBitmap? LoadIcon(string fileName, int height, List<SKBitmap> ownedBitmaps)
     {
@@ -542,7 +542,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
 
         var customDir = GetCustomBadgeDir();
 
-        // Uploads for keys that have no embedded image, such as library badges ("badge-library-<id>").
+        // Custom badges for keys that have no embedded image, such as library badges ("badge-library-<id>").
         if (customDir != null && Directory.Exists(customDir))
         {
             foreach (var file in Directory.EnumerateFiles(customDir))
@@ -735,13 +735,19 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         BadgeText(badgeKey, Plugin.Instance?.Configuration?.CustomBadgeTexts);
 
     /// <summary>
-    /// Text of a badge key: its custom text when there is one, the built-in text otherwise.
+    /// Text of a badge key: the text of its custom badge when there is one, the built-in text otherwise.
     /// </summary>
-    internal static string BadgeText(string badgeKey, IEnumerable<BadgeTextOverride>? customTexts)
+    internal static string BadgeText(string badgeKey, IEnumerable<BadgeTextOverride>? customTexts) =>
+        CustomBadgeText(badgeKey, customTexts)
+        ?? (BadgeDisplayText.TryGetValue(badgeKey, out var text) ? text : badgeKey.ToUpperInvariant());
+
+    /// <summary>
+    /// The text of a badge key's custom badge, or null when it has none: an empty text counts as none.
+    /// </summary>
+    internal static string? CustomBadgeText(string badgeKey, IEnumerable<BadgeTextOverride>? customTexts)
     {
-        var customText = customTexts?.FirstOrDefault(x => string.Equals(x.Key, badgeKey, StringComparison.OrdinalIgnoreCase))?.Text;
-        if (!string.IsNullOrEmpty(customText)) return customText;
-        return BadgeDisplayText.TryGetValue(badgeKey, out var text) ? text : badgeKey.ToUpperInvariant();
+        var text = customTexts?.FirstOrDefault(x => string.Equals(x.Key, badgeKey, StringComparison.OrdinalIgnoreCase))?.Text;
+        return string.IsNullOrEmpty(text) ? null : text;
     }
 
     private static string DetectImageContentType(Stream stream)

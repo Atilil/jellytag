@@ -19,7 +19,7 @@ public class PanelDefaults
         var fresh = new PluginConfiguration();
         fresh.EnsureSubtitlePanels();
 
-        // A backdrop is wide like a thumbnail. A logo has no 3.x settings: it takes the poster ones.
+        // A backdrop is wide like a thumb. A logo has no 3.x settings: it takes the poster ones.
         var wide = imageType is ImageType.Thumb or ImageType.Backdrop;
         var old = wide ? fresh.ThumbnailConfig : fresh.PosterConfig;
         var panels = new Dictionary<PanelType, BadgePanel>

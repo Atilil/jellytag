@@ -330,7 +330,7 @@
             var img = document.createElement('img');
             var previewUrl = ApiClient.getUrl('JellyTag/BadgePreview/' + b.key);
             img.src = previewUrl + '?t=' + state.gallery.stamp + (token ? '&ApiKey=' + token : ''); img.alt = b.label;
-            // Library badges have no default image: without an upload, they are drawn as text.
+            // Library badges have no default image: without a custom badge, they are drawn as text.
             img.addEventListener('error', function() { img.replaceWith(el('div', { class: 'badge-missing', text: 'Text until an image is uploaded' })); });
             card.appendChild(img);
             var lbl = document.createElement('div'); lbl.className = 'badge-label';
@@ -597,7 +597,7 @@
             var source = img.SameAs && imageOf(p, img.SameAs), sourceEnabled = !!(source && source.Enabled);
             var copiedBy = p.Images.filter(function(i) { return i.SameAs === state.tab; }).map(function(i) { return typeLabel(i.ImageType); });
 
-            // Only image types with their own settings can be copied: no chain of copies.
+            // Same as only targets image types with their own settings: it never chains.
             var modes = [{ v: '', l: 'Own settings', selected: !img.SameAs }];
             p.Images.forEach(function(o) {
                 if (o.ImageType !== state.tab && !o.SameAs) modes.push({ v: o.ImageType, l: 'Same as ' + typeLabel(o.ImageType), selected: img.SameAs === o.ImageType });

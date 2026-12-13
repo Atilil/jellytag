@@ -6,10 +6,10 @@ namespace Jellyfin.Plugin.JellyTag.Tests.Services;
 public class BadgesCacheKeyTests
 {
     [Fact]
-    public void RenamedLibrary_GivesANewKey()
+    public void NewText_GivesANewKey()
     {
-        var before = LibraryBadges.For([("aaaa", "Films")], [], []);
-        var after = LibraryBadges.For([("aaaa", "Movies")], [], []);
+        BadgeInfo[] before = [new() { Category = BadgeCategory.Rating, BadgeKey = "rating", DisplayText = "7.8" }];
+        BadgeInfo[] after = [new() { Category = BadgeCategory.Rating, BadgeKey = "rating", DisplayText = "8.1" }];
 
         Assert.NotEqual(ImageCacheService.BadgesCacheKey(before), ImageCacheService.BadgesCacheKey(after));
     }

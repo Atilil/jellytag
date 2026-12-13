@@ -47,8 +47,8 @@ public static class ConfigMigration
         thumb.SizeReduction = config.ThumbnailSizeReduction;
         if (config.ThumbnailSameAsPoster)
         {
-            // 3.x drew thumbnails from the poster settings, including the poster's Enabled switch.
-            // The thumbnail zones are kept so that unchecking "same as poster" restores them.
+            // 3.x drew thumbs from the poster settings, including the poster's Enabled switch.
+            // The thumb zones are kept so that unchecking "same as poster" restores them.
             thumb.SameAs = ImageType.Primary;
             thumb.Enabled = primary.Enabled;
         }
@@ -97,16 +97,16 @@ public static class ConfigMigration
         }
 
         var panels = OrderedEnabledPanels(old);
-        foreach (var corner in panels.GroupBy(p => p.Settings.Position).OrderBy(g => g.Key))
+        foreach (var position in panels.GroupBy(p => p.Settings.Position).OrderBy(g => g.Key))
         {
-            image.Zones.Add(ToZone(corner.Key, corner.ToList()));
+            image.Zones.Add(ToZone(position.Key, position.ToList()));
         }
 
         return image;
     }
 
     // Same list and same stable sort as ImageOverlayService.GetOrderedPanels in 3.x, so that the
-    // panels of a corner keep the order in which they were drawn.
+    // panels of a position keep the order in which they were drawn.
     private static List<(PanelType Type, BadgePanelSettings Settings)> OrderedEnabledPanels(ImageTypeConfig old)
     {
         var panels = new List<(PanelType Type, BadgePanelSettings? Settings)>
@@ -138,7 +138,7 @@ public static class ConfigMigration
             MarginXPercent = first.MarginPercent,
             MarginYPercent = first.MarginPercent,
 
-            // 3.x spaced the lines of a corner by the first panel's gap, in percent of the badge
+            // 3.x spaced the lines of a position by the first panel's gap, in percent of the badge
             // height. A text badge is half as high as it is wide, and its width is SizePercent of
             // the image width, so this gives the same space in percent of the image width.
             PanelGapPercent = first.GapPercent * first.SizePercent / 200f
@@ -146,7 +146,7 @@ public static class ConfigMigration
 
         if (zone.Direction == ZoneDirection.Vertical)
         {
-            // 3.x stacked the vertical panels of a corner one under the other: one column.
+            // 3.x stacked the vertical panels of a position one under the other: one column.
             zone.Lines.Add(new ZoneLine { Panels = panels.Select(p => ToPanel(p.Type, p.Settings)).ToList() });
             return zone;
         }

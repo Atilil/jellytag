@@ -8,9 +8,6 @@ namespace Jellyfin.Plugin.JellyTag.Configuration;
 /// </summary>
 public static class ConfigNormalizer
 {
-    private static readonly ImageType[] SupportedImageTypes =
-        { ImageType.Primary, ImageType.Thumb, ImageType.Backdrop, ImageType.Logo };
-
     public static void Normalize(List<BadgeProfile> profiles, List<LibraryAssignment> assignments)
     {
         var uniqueProfiles = profiles.Where(p => p != null).DistinctBy(p => p.Id).ToList();
@@ -48,10 +45,10 @@ public static class ConfigNormalizer
     private static void NormalizeImages(List<ProfileImageConfig> images)
     {
         var kept = images
-            .Where(i => i != null && SupportedImageTypes.Contains(i.ImageType))
+            .Where(i => i != null && ProfileImageConfig.SupportedImageTypes.Contains(i.ImageType))
             .DistinctBy(i => i.ImageType)
             .ToList();
-        foreach (var type in SupportedImageTypes.Where(t => kept.All(i => i.ImageType != t)))
+        foreach (var type in ProfileImageConfig.SupportedImageTypes.Where(t => kept.All(i => i.ImageType != t)))
         {
             kept.Add(new ProfileImageConfig { ImageType = type, Enabled = false });
         }
@@ -72,7 +69,7 @@ public static class ConfigNormalizer
         }
 
         images.Clear();
-        images.AddRange(kept.OrderBy(i => Array.IndexOf(SupportedImageTypes, i.ImageType)));
+        images.AddRange(kept.OrderBy(i => ProfileImageConfig.SupportedImageTypes.IndexOf(i.ImageType)));
     }
 
     private static void NormalizeZones(List<BadgeZone> zones)

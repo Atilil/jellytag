@@ -56,7 +56,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => Guid.Parse("f4a2e8c1-9b3d-4f7a-b6c5-2d8e1a3f9b04");
 
     /// <inheritdoc />
-    public override string Description => "Adds quality badges (4K, 1080p, etc.) to media posters and thumbnails.";
+    public override string Description => "Adds quality badges (4K, 1080p, etc.) to media posters, thumbs, backdrops and logos.";
 
     /// <summary>
     /// Gets the cache folder path for storing processed images, under Jellyfin's cache directory.

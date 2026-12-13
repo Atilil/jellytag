@@ -51,7 +51,7 @@ internal static class ImageBadges
         }
 
         var badges = detection.DetectAllBadges(item)
-            .Select(b => WithText(b, customTexts))
+            .Select(b => WithTextIfMissing(b, customTexts))
             .Concat(LibraryBadges.For(libraries, assignments, customTexts))
             .Where(b => overlay.ShouldShowBadge(b, image))
             .ToList();
@@ -82,6 +82,6 @@ internal static class ImageBadges
 
     // Badges named by their key take their text from the given list; badges with a text of their
     // own (ratings, video length) keep it.
-    private static BadgeInfo WithText(BadgeInfo badge, IEnumerable<BadgeTextOverride> texts) =>
+    private static BadgeInfo WithTextIfMissing(BadgeInfo badge, IEnumerable<BadgeTextOverride> texts) =>
         !string.IsNullOrEmpty(badge.DisplayText) ? badge : badge.WithDisplayText(ImageOverlayService.BadgeText(badge.BadgeKey, texts));
 }

@@ -39,19 +39,17 @@ internal static class LibraryBadges
             .Select(l =>
             {
                 // Jellyfin derives a library id from its folder, and renaming a library renames the folder:
-                // the custom text and image of the old key, like its assignment, no longer apply.
+                // the custom badges of the old key, like its assignment, no longer apply.
                 var key = KeyPrefix + l.Id.ToLowerInvariant();
-                var customText = customTexts
-                    .FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase))?.Text;
                 return new BadgeInfo
                 {
                     Category = BadgeCategory.Library,
                     BadgeKey = key,
 
-                    // Uploaded images only: no library badge is embedded, so without an upload the
-                    // image style falls back to text.
+                    // Custom badges only: no library badge is embedded, so without a custom badge
+                    // the image style falls back to text.
                     ResourceFileName = "badge-" + key + ".svg",
-                    DisplayText = string.IsNullOrEmpty(customText) ? l.Name : customText
+                    DisplayText = ImageOverlayService.CustomBadgeText(key, customTexts) ?? l.Name
                 };
             })
             .ToList();

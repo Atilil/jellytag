@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using MediaBrowser.Model.Entities;
 
@@ -57,10 +58,17 @@ public class BadgeProfile
 }
 
 /// <summary>
-/// Badge settings of one image type (poster, thumbnail, backdrop, logo) inside a profile.
+/// Badge settings of one image type (poster, thumb, backdrop, logo) inside a profile.
 /// </summary>
 public class ProfileImageConfig
 {
+    /// <summary>
+    /// The image types that can carry badges, in the order a profile stores them. The middleware's
+    /// route pattern and the configuration page keep their own lists.
+    /// </summary>
+    public static readonly ImmutableArray<ImageType> SupportedImageTypes =
+        [ImageType.Primary, ImageType.Thumb, ImageType.Backdrop, ImageType.Logo];
+
     public ImageType ImageType { get; set; } = ImageType.Primary;
     public bool Enabled { get; set; } = true;
 

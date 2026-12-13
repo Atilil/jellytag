@@ -190,8 +190,8 @@ public class ImageCacheService : IImageCacheService
     }
 
     /// <summary>
-    /// The badges part of a cache key. It holds the drawn text, which can change while the item and
-    /// the settings stay the same: a renamed library keeps its id but shows its new name.
+    /// The badges part of a cache key. It holds the drawn text, which can change while the image and
+    /// the settings stay the same, such as a rating refreshed from the metadata.
     /// </summary>
     internal static string BadgesCacheKey(IEnumerable<BadgeInfo> badges) =>
         string.Join("_", badges.Select(b => string.IsNullOrEmpty(b.DisplayText) ? b.BadgeKey : b.BadgeKey + "=" + b.DisplayText));

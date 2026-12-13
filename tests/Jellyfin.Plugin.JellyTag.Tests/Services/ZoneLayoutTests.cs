@@ -4,7 +4,7 @@ using SkiaSharp;
 
 namespace Jellyfin.Plugin.JellyTag.Tests.Services;
 
-// Image 1000x1500. Margins 2 % = 20 px, group gap 1 % = 10 px.
+// Image 1000x1500. Margins 2 % = 20 px, panel gap 1 % = 10 px.
 // Panels of size 10 % (badge width 100 px) with a gap of 10 % of that width = 10 px.
 public class ZoneLayoutTests
 {
@@ -30,7 +30,7 @@ public class ZoneLayoutTests
         Assert.Equal(new SKPointI(20, 80), layout[1][0]);
     }
 
-    // The first badge of the line stays at the right edge, the next panel follows after the group gap.
+    // The first badge of the line stays at the right edge, the next panel follows after the panel gap.
     [Fact]
     public void Horizontal_TopRight_KeepTheFirstBadgeAtTheEdge()
     {

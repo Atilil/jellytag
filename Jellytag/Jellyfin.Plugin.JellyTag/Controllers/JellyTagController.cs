@@ -60,8 +60,7 @@ public partial class JellyTagController : ControllerBase
     [Authorize(Policy = "RequiresElevation")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<Dictionary<ImageType, PanelDefaults>> GetPanelDefaults() =>
-        new[] { ImageType.Primary, ImageType.Thumb, ImageType.Backdrop, ImageType.Logo }
-            .ToDictionary(t => t, PanelDefaults.For);
+        ProfileImageConfig.SupportedImageTypes.ToDictionary(t => t, PanelDefaults.For);
 
     /// <summary>
     /// Draws a profile that is not saved yet on the image an item shows on a tab of the configuration

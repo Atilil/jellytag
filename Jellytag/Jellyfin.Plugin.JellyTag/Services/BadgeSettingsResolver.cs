@@ -39,14 +39,14 @@ internal static class BadgeSettingsResolver
 
     /// <summary>
     /// The image type whose settings apply. An episode's primary image is a 16:9 still, not a
-    /// poster, so it uses the thumbnail settings.
+    /// poster, so it uses the thumb settings.
     /// </summary>
     internal static ImageType TargetImageType(ImageType requested, bool isEpisode) =>
         requested == ImageType.Primary && isEpisode ? ImageType.Thumb : requested;
 
     /// <summary>
-    /// Settings to draw for an image type, or null when it gets no badges. An image type that copies
-    /// another one gets a copy of that one's zones, with the panel sizes reduced, and no badges
+    /// Settings to draw for an image type, or null when it gets no badges. An image type set to Same
+    /// as draws the zones of the image type it follows, with the panel sizes reduced, and no badges
     /// while that one is disabled.
     /// </summary>
     internal static ProfileImageConfig? ResolveImage(BadgeProfile profile, ImageType type)
