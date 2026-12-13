@@ -25,14 +25,9 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     internal const float MaxBadgeMarginPercent = 20f;
     private const float IconHeightRatio = 0.6f;
 
-    private static readonly Dictionary<string, string> BadgeDisplayText = new(StringComparer.OrdinalIgnoreCase)
+    // Texts of the language and subtitle badges; fixed badges take theirs from the badge catalogue.
+    private static readonly Dictionary<string, string> LanguageTexts = new(StringComparer.OrdinalIgnoreCase)
     {
-        { "4k", "4K" }, { "1080p", "1080p" }, { "720p", "720p" }, { "sd", "SD" },
-        { "hdr10", "HDR10" }, { "hdr10plus", "HDR10+" }, { "dv", "DV" }, { "hlg", "HLG" },
-        { "atmos", "ATMOS" }, { "dtsx", "DTS:X" }, { "truehd", "TrueHD" }, { "dtshdma", "DTS-HD MA" },
-        { "7.1", "7.1" }, { "5.1", "5.1" }, { "stereo", "STEREO" },
-        { "hdr", "HDR" }, { "3d", "3D" },
-        { "UHD4K", "4K" }, { "FHD1080p", "1080p" }, { "HD720p", "720p" },
         { "fra", "FR" }, { "fre", "FR" }, { "eng", "EN" }, { "jpn", "JP" },
         { "deu", "DE" }, { "ger", "DE" }, { "spa", "ES" }, { "ita", "IT" },
         { "por", "PT" }, { "kor", "KR" }, { "zho", "ZH" }, { "chi", "ZH" },
@@ -47,7 +42,6 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         { "vostspa", "VOSTES" }, { "vostita", "VOSTIT" }, { "vostpor", "VOSTPT" },
         { "vostkor", "VOSTKR" }, { "vostzho", "VOSTZH" }, { "vostchi", "VOSTZH" },
         { "vostrus", "VOSTR" }, { "vostnld", "VOSTNL" }, { "vostdut", "VOSTNL" },
-        { "h264", "H.264" }, { "hevc", "HEVC" }, { "av1", "AV1" }, { "vp9", "VP9" },
         { "ell", "GR" }, { "gre", "GR" }, { "ind", "ID" }, { "msa", "MS" },
         { "tgl", "TL" }, { "fil", "TL" }, { "hrv", "HR" }, { "srp", "SR" },
         { "bul", "BG" }, { "slk", "SK" }, { "slo", "SK" }, { "lit", "LT" },
@@ -133,11 +127,11 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     /// </summary>
     internal static string FormatSubtitleLabel(string language, SubtitleLabel label)
     {
-        var code = BadgeDisplayText.TryGetValue(language, out var shortCode) ? shortCode : language.ToUpperInvariant();
+        var code = LanguageTexts.TryGetValue(language, out var shortCode) ? shortCode : language.ToUpperInvariant();
         return label switch
         {
             SubtitleLabel.CcCode => "CC " + code,
-            SubtitleLabel.Vost => BadgeDisplayText.TryGetValue("vost" + language, out var vost) ? vost : "VOST" + code,
+            SubtitleLabel.Vost => LanguageTexts.TryGetValue("vost" + language, out var vost) ? vost : "VOST" + code,
             _ => code
         };
     }
@@ -719,7 +713,8 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     /// </summary>
     internal static string BadgeText(string badgeKey, IEnumerable<BadgeTextOverride>? customTexts) =>
         CustomBadgeText(badgeKey, customTexts)
-        ?? (BadgeDisplayText.TryGetValue(badgeKey, out var text) ? text : badgeKey.ToUpperInvariant());
+        ?? BadgeCatalogue.Find(badgeKey)?.Text
+        ?? (LanguageTexts.TryGetValue(badgeKey, out var text) ? text : badgeKey.ToUpperInvariant());
 
     /// <summary>
     /// The text of a badge key's custom badge, or null when it has none: an empty text counts as none.

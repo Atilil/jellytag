@@ -176,7 +176,7 @@ public class BadgePanel
     /// Whether the panel's ticked badge options cover the badge key.
     /// </summary>
     internal bool IsOptionTicked(string badgeKey) =>
-        EnabledBadges.Contains(BadgeKeys.OptionOf(badgeKey), StringComparer.OrdinalIgnoreCase);
+        EnabledBadges.Contains(BadgeCatalogue.OptionOf(badgeKey), StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>

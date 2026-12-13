@@ -30,15 +30,6 @@ public partial class JellyTagController : ControllerBase
     private static partial Regex SafeBadgeKeyRegex();
 
     /// <summary>
-    /// File name without extension of a badge, as the overlay service loads it:
-    /// flags keep their key ("flag-eng"), other badges get a prefix ("5.1" -> "badge-5_1").
-    /// </summary>
-    private static string BadgeFileStem(string badgeKey) =>
-        badgeKey.StartsWith("flag-", StringComparison.OrdinalIgnoreCase)
-            ? badgeKey.ToLowerInvariant()
-            : "badge-" + badgeKey.Replace('.', '_');
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="JellyTagController"/> class.
     /// </summary>
     public JellyTagController(
@@ -199,27 +190,8 @@ public partial class JellyTagController : ControllerBase
         var assembly = System.Reflection.Assembly.GetExecutingAssembly();
         var resourceNames = assembly.GetManifestResourceNames();
 
-        var fileName = quality.ToLower() switch
-        {
-            "4k" => "badge-4k.svg",
-            "1080p" => "badge-1080p.svg",
-            "720p" => "badge-720p.svg",
-            "sd" => "badge-sd.svg",
-            "hdr10" => "badge-hdr10.svg",
-            "hdr10plus" => "badge-hdr10plus.svg",
-            "dv" => "badge-dv.svg",
-            "hlg" => "badge-hlg.svg",
-            "atmos" => "badge-atmos.svg",
-            "dtsx" => "badge-dtsx.svg",
-            "truehd" => "badge-truehd.svg",
-            "dtshdma" => "badge-dtshdma.svg",
-            "5.1" => "badge-5_1.svg",
-            "7.1" => "badge-7_1.svg",
-            "stereo" => "badge-stereo.svg",
-            _ => null
-        };
-
-        if (fileName == null)
+        var fileName = BadgeCatalogue.Find(quality)?.FileName;
+        if (string.IsNullOrEmpty(fileName))
             return NotFound("Invalid quality");
 
         var resourceName = resourceNames.FirstOrDefault(r => r.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
@@ -283,7 +255,7 @@ public partial class JellyTagController : ControllerBase
         Directory.CreateDirectory(customDir);
 
         // Delete existing custom badges for this key (all extensions)
-        var stem = BadgeFileStem(badgeKey);
+        var stem = BadgeCatalogue.FileStem(badgeKey);
         foreach (var ext in SupportedBadgeExtensions)
         {
             var existing = Path.Combine(customDir, stem + ext);
@@ -328,7 +300,7 @@ public partial class JellyTagController : ControllerBase
             return NotFound();
         }
 
-        var stem = BadgeFileStem(badgeKey);
+        var stem = BadgeCatalogue.FileStem(badgeKey);
         var customDir = Path.Combine(dataFolder, "custom-badges");
         var found = false;
 
@@ -409,7 +381,7 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("Invalid badge key");
         }
 
-        var stem = BadgeFileStem(badgeKey);
+        var stem = BadgeCatalogue.FileStem(badgeKey);
 
         // Check custom badges first: SVG > PNG > JPG > JPEG
         var dataFolder = Plugin.Instance?.BadgeFolderPath;
