@@ -211,6 +211,7 @@
                     <div id="PreviewSelected" class="preview-selected"></div>
                     <div id="PreviewSpinner" class="preview-spinner">Refreshing preview...</div>
                     <img id="PreviewImage" class="preview-img" alt="Preview" style="display:none;" />
+                    <div id="PreviewNote" class="fieldDescription" style="display:none;"></div>
                     <div id="PreviewError" class="preview-error"></div>
                     <div class="fieldDescription">Shows the active tab with the settings being edited, before they are saved.</div>
                 </div>
@@ -1140,26 +1141,9 @@
         // renders the settings sent with the request (POST JellyTag/Preview).
         var preview = { item: null, timer: null, url: null, seq: 0, searchTimer: null };
 
-        // The settings of the active tab as the server resolves them: a copy of another image type
-        // takes that type's zones with smaller panels.
-        function previewSettings() {
-            var p = currentProfile(), img = imageOf(p, state.tab);
-            var copy = clone(img.SameAs ? imageOf(p, img.SameAs) : img);
-            copy.ImageType = state.tab;
-            copy.SameAs = null;
-            copy.SizeReduction = 0;
-            if (img.SameAs) {
-                copy.Zones.forEach(function(z) { z.Lines.forEach(function(l) { l.Panels.forEach(function(panel) {
-                    panel.SizePercent = Math.max(1, panel.SizePercent - (img.SizeReduction || 0));
-                }); }); });
-            }
-            if (!img.Enabled) copy.Zones = [];
-            return copy;
-        }
-
-        // An episode's 16:9 image is its primary image.
-        function previewImageType() {
-            return state.tab === 'Thumb' && preview.item.Type === 'Episode' ? 'Primary' : state.tab;
+        // The poster settings never apply to an episode: the server shows its image without badges.
+        function previewNote() {
+            return state.tab === 'Primary' && preview.item.Type === 'Episode' ? 'Episodes use the thumb settings.' : '';
         }
 
         function schedulePreview() {
@@ -1169,13 +1153,13 @@
 
         function refreshPreview() {
             if (!preview.item || !state.config) return;
-            var seq = ++preview.seq, image = q('PreviewImage'), error = q('PreviewError');
+            var seq = ++preview.seq, image = q('PreviewImage'), error = q('PreviewError'), note = q('PreviewNote');
             q('PreviewSpinner').style.display = 'block';
             error.style.display = 'none';
             fetch(ApiClient.getUrl('JellyTag/Preview'), {
                 method: 'POST',
                 headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
-                body: JSON.stringify({ ItemId: preview.item.Id, ImageType: previewImageType(), Image: previewSettings(), CustomBadgeTexts: state.config.CustomBadgeTexts || [], LibraryAssignments: state.config.LibraryAssignments || [] })
+                body: JSON.stringify({ ItemId: preview.item.Id, ImageType: state.tab, Profile: currentProfile(), CustomBadgeTexts: state.config.CustomBadgeTexts || [], LibraryAssignments: state.config.LibraryAssignments || [] })
             }).then(function(r) {
                 if (r.status === 404) throw new Error('This item has no ' + typeLabel(state.tab).toLowerCase() + ' image.');
                 if (!r.ok) throw new Error('Preview failed (' + r.status + ').');
@@ -1186,13 +1170,18 @@
                 if (preview.url) URL.revokeObjectURL(preview.url);
                 preview.url = URL.createObjectURL(blob);
                 image.src = preview.url;
-                image.className = 'preview-img ' + (state.tab === 'Primary' ? 'poster' : state.tab === 'Logo' ? 'logo' : 'thumb');
+                // An episode's primary image is a 16:9 thumb, whatever the tab.
+                var poster = state.tab === 'Primary' && preview.item.Type !== 'Episode';
+                image.className = 'preview-img ' + (state.tab === 'Logo' ? 'logo' : poster ? 'poster' : 'thumb');
+                note.textContent = previewNote();
+                note.style.display = note.textContent ? 'block' : 'none';
                 image.style.display = 'block';
                 q('PreviewSpinner').style.display = 'none';
             }).catch(function(err) {
                 if (seq !== preview.seq) return;
                 q('PreviewSpinner').style.display = 'none';
                 image.style.display = 'none';
+                note.style.display = 'none';
                 error.textContent = err.message || String(err);
                 error.style.display = 'block';
             });

@@ -1,9 +1,6 @@
 using System.Text.RegularExpressions;
 using Jellyfin.Plugin.JellyTag.Configuration;
 using Jellyfin.Plugin.JellyTag.Services;
-using MediaBrowser.Controller.Entities;
-using MediaBrowser.Controller.Entities.Movies;
-using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -65,13 +62,7 @@ public partial class ImageOverlayMiddleware
         }
 
         var item = libraryManager.GetItemById(itemId);
-        if (item == null)
-        {
-            await _next(context).ConfigureAwait(false);
-            return;
-        }
-
-        if (item is not (Movie or Series or Season or Episode or Video))
+        if (item == null || !ImageBadges.CanCarryBadges(item))
         {
             await _next(context).ConfigureAwait(false);
             return;
@@ -80,36 +71,24 @@ public partial class ImageOverlayMiddleware
         // Items outside every library (intros added by plugins such as Local Intros) get no profile.
         var libraries = LibraryBadges.LibrariesOf(libraryManager, item);
         var profile = BadgeSettingsResolver.ResolveProfile(config, libraries.Select(l => l.Id).ToList());
-        if (profile == null || (item is Episode && !profile.ShowOnEpisodes))
+        var drawing = profile == null
+            ? null
+            : ImageBadges.For(
+                item,
+                Enum.Parse<ImageType>(imageType, ignoreCase: true),
+                profile,
+                libraries,
+                config.LibraryAssignments,
+                config.CustomBadgeTexts,
+                qualityService,
+                overlayService);
+        if (drawing == null)
         {
             await _next(context).ConfigureAwait(false);
             return;
         }
 
-        var requestedType = Enum.Parse<ImageType>(imageType, ignoreCase: true);
-        var imageConfig = BadgeSettingsResolver.ResolveImage(
-            profile, BadgeSettingsResolver.TargetImageType(requestedType, item is Episode));
-        if (imageConfig == null)
-        {
-            await _next(context).ConfigureAwait(false);
-            return;
-        }
-
-        // Detect all badges and filter by config
-        var allBadges = qualityService.DetectAllBadges(item).Concat(LibraryBadges.For(libraries, config)).ToList();
-        _logger.LogDebug("DetectAllBadges for {Item}: {Count} badges found: {Badges}",
-            item.Name, allBadges.Count, string.Join(", ", allBadges.Select(b => $"{b.Category}:{b.BadgeKey}")));
-
-        var visibleBadges = allBadges.Where(b => overlayService.ShouldShowBadge(b, imageConfig)).ToList();
-        _logger.LogDebug("Visible badges after filter: {Count}: {Badges}",
-            visibleBadges.Count, string.Join(", ", visibleBadges.Select(b => b.BadgeKey)));
-
-        if (visibleBadges.Count == 0)
-        {
-            await _next(context).ConfigureAwait(false);
-            return;
-        }
-
+        var (imageConfig, visibleBadges) = drawing;
         var badgeKey = ImageCacheService.BadgesCacheKey(visibleBadges);
         _logger.LogInformation("Applying {Count} badges to {Item}: {BadgeKey}", visibleBadges.Count, item.Name, badgeKey);
 

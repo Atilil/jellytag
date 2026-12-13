@@ -23,10 +23,6 @@ internal static class LibraryBadges
     /// without an assignment in the order Jellyfin gives them. "Highest only" keeps the first one.
     /// </summary>
     /// <param name="libraries">Id ("N" format) and name of each library that holds the item.</param>
-    internal static List<BadgeInfo> For(IReadOnlyList<(string Id, string Name)> libraries, PluginConfiguration config) =>
-        For(libraries, config.LibraryAssignments, config.CustomBadgeTexts);
-
-    /// <param name="libraries">Id ("N" format) and name of each library that holds the item.</param>
     /// <param name="assignments">The assignment table, which gives the order of the badges.</param>
     /// <param name="customTexts">Custom badge texts: the saved ones, or the ones of a preview.</param>
     internal static List<BadgeInfo> For(

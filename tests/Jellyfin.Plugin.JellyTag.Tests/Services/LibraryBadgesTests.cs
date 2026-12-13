@@ -12,7 +12,7 @@ public class LibraryBadgesTests
     [Fact]
     public void Badge_ShowsTheLibraryName_WithAKeyFromItsId()
     {
-        var badge = Assert.Single(LibraryBadges.For([Films], new PluginConfiguration()));
+        var badge = Assert.Single(LibraryBadges.For([Films], [], []));
 
         Assert.Equal(BadgeCategory.Library, badge.Category);
         Assert.Equal("library-aaaa", badge.BadgeKey);
@@ -26,7 +26,7 @@ public class LibraryBadgesTests
         var config = new PluginConfiguration();
         config.CustomBadgeTexts.Add(new BadgeTextOverride { Key = "library-bbbb", Text = "REMUX" });
 
-        Assert.Equal("REMUX", Assert.Single(LibraryBadges.For([Remux], config)).DisplayText);
+        Assert.Equal("REMUX", Assert.Single(LibraryBadges.For([Remux], config.LibraryAssignments, config.CustomBadgeTexts)).DisplayText);
     }
 
     // Assigned libraries first, in the order of the table, then the others as Jellyfin lists them.
@@ -37,7 +37,7 @@ public class LibraryBadgesTests
         config.LibraryAssignments.Add(new LibraryAssignment { LibraryId = "bbbb", ProfileId = BadgeProfile.DefaultProfileId });
         config.LibraryAssignments.Add(new LibraryAssignment { LibraryId = "aaaa", ProfileId = BadgeProfile.DefaultProfileId });
 
-        var badges = LibraryBadges.For([All, Films, Remux], config);
+        var badges = LibraryBadges.For([All, Films, Remux], config.LibraryAssignments, config.CustomBadgeTexts);
 
         Assert.Equal(new[] { "4K Remux", "Films", "Everything" }, badges.Select(b => b.DisplayText));
     }

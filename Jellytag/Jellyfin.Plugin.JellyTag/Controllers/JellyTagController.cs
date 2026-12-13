@@ -5,6 +5,7 @@ using Jellyfin.Plugin.JellyTag.Configuration;
 using Jellyfin.Plugin.JellyTag.Services;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -63,8 +64,9 @@ public partial class JellyTagController : ControllerBase
             .ToDictionary(t => t, PanelDefaults.For);
 
     /// <summary>
-    /// Draws settings that are not saved yet on an image of an item. Nothing is saved or cached, so the
-    /// configuration page can show the profile being edited, whatever library the item is in.
+    /// Draws a profile that is not saved yet on the image an item shows on a tab of the configuration
+    /// page, as the server would serve it. Nothing is saved or cached, and the profile applies whatever
+    /// library the item is in. An image that would get no badges comes back unchanged.
     /// </summary>
     [HttpPost("Preview")]
     [Authorize(Policy = "RequiresElevation")]
@@ -78,33 +80,44 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("Plugin not loaded");
         }
 
-        var item = _libraryManager.GetItemById(request.ItemId);
-        var image = item?.GetImageInfo(request.ImageType, request.ImageIndex);
+        if (request.Profile?.Images == null)
+        {
+            return BadRequest("No settings to preview");
+        }
 
-        // Images Jellyfin has not downloaded yet only have a remote URL.
-        if (item == null || image == null || !image.IsLocalFile || !System.IO.File.Exists(image.Path))
+        var item = _libraryManager.GetItemById(request.ItemId);
+        if (item == null)
         {
             return NotFound("This item has no such image");
         }
 
         // Custom texts and the assignment table being edited are not saved yet: the request carries them.
-        var texts = request.CustomBadgeTexts ?? config.CustomBadgeTexts;
-        var assignments = request.LibraryAssignments ?? config.LibraryAssignments;
-        var badges = _qualityService.DetectAllBadges(item)
-            .Select(b => WithText(b, texts))
-            .Concat(LibraryBadges.For(LibraryBadges.LibrariesOf(_libraryManager, item), assignments, texts))
-            .Where(b => _overlayService.ShouldShowBadge(b, request.Image))
-            .ToList();
+        var (read, drawing) = ImageBadges.ForPreview(
+            item,
+            request.ImageType,
+            request.Profile,
+            LibraryBadges.LibrariesOf(_libraryManager, item),
+            request.LibraryAssignments ?? config.LibraryAssignments,
+            request.CustomBadgeTexts ?? config.CustomBadgeTexts,
+            _qualityService,
+            _overlayService);
+
+        // Images Jellyfin has not downloaded yet only have a remote URL.
+        var image = item.GetImageInfo(read, request.ImageIndex);
+        if (image == null || !image.IsLocalFile || !System.IO.File.Exists(image.Path))
+        {
+            return NotFound("This item has no such image");
+        }
+
+        if (drawing == null)
+        {
+            return PhysicalFile(image.Path, MimeTypes.GetMimeType(image.Path));
+        }
 
         await using var original = System.IO.File.OpenRead(image.Path);
-        var (stream, contentType) = await _overlayService.AddBadgeOverlaysAsync(original, badges, request.Image).ConfigureAwait(false);
+        var (stream, contentType) = await _overlayService.AddBadgeOverlaysAsync(original, drawing.Badges, drawing.Settings).ConfigureAwait(false);
         return File(stream, contentType);
     }
-
-    // Badges named by their key take their text from the given list; badges with a text of their
-    // own (ratings, video length) keep it.
-    private static BadgeInfo WithText(BadgeInfo badge, IEnumerable<BadgeTextOverride> texts) =>
-        !string.IsNullOrEmpty(badge.DisplayText) ? badge : badge.WithDisplayText(ImageOverlayService.BadgeText(badge.BadgeKey, texts));
 
     /// <summary>
     /// Clears the image cache.
@@ -541,14 +554,21 @@ public partial class JellyTagController : ControllerBase
 }
 
 /// <summary>
-/// An image of an item, and the settings to draw on it.
+/// An item, a tab of the configuration page, and the settings to preview on it.
 /// </summary>
 public class PreviewRequest
 {
     public Guid ItemId { get; set; }
+    /// <summary>
+    /// The tab of the configuration page: the image type whose settings are previewed.
+    /// </summary>
     public ImageType ImageType { get; set; } = ImageType.Primary;
     public int ImageIndex { get; set; }
-    public ProfileImageConfig Image { get; set; } = new();
+
+    /// <summary>
+    /// The profile being edited.
+    /// </summary>
+    public BadgeProfile Profile { get; set; } = new();
 
     /// <summary>
     /// Custom badge texts being edited. Null uses the saved ones.

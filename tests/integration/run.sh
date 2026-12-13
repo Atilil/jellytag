@@ -39,6 +39,11 @@ upload() { # BADGE_KEY, SVG on stdin
         -F "file=@-;type=image/svg+xml;filename=custom.svg" "http://localhost:8096/JellyTag/CustomBadge/$1"
 }
 
+status() { # METHOD PATH JSON_BODY: the HTTP status only
+    local auth="MediaBrowser Client=\"integration\", Device=\"integration\", DeviceId=\"integration\", Version=\"1\", Token=\"$token\""
+    podman exec "$container" curl -s -o /dev/null -w '%{http_code}' -X "$1" -H 'Content-Type: application/json' -H "Authorization: $auth" -d "$3" "http://localhost:8096$2"
+}
+
 wait_for() { # SECONDS DESCRIPTION COMMAND...
     local deadline=$((SECONDS + $1)) what=$2
     shift 2
@@ -109,7 +114,9 @@ served() { api GET "/Items/$1/Images/Primary" | md5sum | cut -d' ' -f1; }
 original() { md5sum "$work/media/movies/$1 (2024)/poster.jpg" | cut -d' ' -f1; }
 # No API exposes the detection: the middleware logs it once per rendered image.
 # Sorted: the order of the keys is internal (cache key), each panel sorts its own badges.
-badges() { podman logs "$container" 2>&1 | grep -F "badges to $1: " | tail -1 | sed 's/.*: //' | sorted; }
+# The log names each badge as key=text: only the keys are compared.
+keys() { podman logs "$container" 2>&1 | grep -F "badges to $1: " | tail -1 | sed 's/.*: //; s/=[^_]*//g'; }
+badges() { keys "$1" | sorted; }
 sorted() { tr _ '\n' | sort | paste -sd_; }
 
 # --- Badges drawn from the media info Jellyfin read from the files
@@ -142,7 +149,7 @@ for title in "${!expected[@]}"; do
 done
 
 # The language panel keeps the order of detection: default track first, then alphabetical.
-languages() { podman logs "$container" 2>&1 | grep -F "badges to $1: " | tail -1 | sed 's/.*: //' | tr _ '\n' | grep -xE 'deu|eng|jpn' | paste -sd_; }
+languages() { keys "$1" | tr _ '\n' | grep -xE 'deu|eng|jpn' | paste -sd_; }
 check "JT Default: default audio language first" jpn_deu_eng "$(languages "JT Default")"
 
 # --- Cache, then the plugin switched off
@@ -289,19 +296,22 @@ check "logo: transparent around the band" 0 "$(pixel "$work/logo.png" 790 290)"
 check "panel defaults: every category for the logo" 9 "$(api GET /JellyTag/PanelDefaults | jq '.Logo.Panels | length')"
 title="JT 4K"
 id=$(item "$title")
-saved=$(settings | jq -c "$paths poster")
-preview() { # IMAGE_SETTINGS [CUSTOM_TEXTS]
-    api POST /JellyTag/Preview "$(jq -nc --arg id "$id" --argjson image "$1" --argjson texts "${2:-null}" '{ItemId: $id, ImageType: "Primary", Image: $image, CustomBadgeTexts: $texts}')" | md5sum | cut -d' ' -f1
+saved=$(settings | jq -c "$paths profile")
+preview() { # PROFILE [CUSTOM_TEXTS] [TAB] [ITEM]
+    api POST /JellyTag/Preview "$(jq -nc --arg id "${4:-$id}" --arg tab "${3:-Primary}" --argjson profile "$1" --argjson texts "${2:-null}" \
+        '{ItemId: $id, ImageType: $tab, Profile: $profile, CustomBadgeTexts: $texts}')" | md5sum | cut -d' ' -f1
 }
 check "preview: saved settings, same image as the served poster" "$(served "$id")" "$(preview "$saved")"
-check "preview: no zones, original poster" "$(original "$title")" "$(preview "$(jq -c '.Zones = []' <<<"$saved")")"
-check "preview: nothing saved" "$saved" "$(settings | jq -c "$paths poster")"
-text=$(jq -c '(.Zones[].Lines[].Panels[] | select(.Type == "Resolution") | .Style) = "Text"' <<<"$saved")
+check "preview: no zones, original poster" "$(original "$title")" "$(preview "$(jq -c '(.Images[] | select(.ImageType == "Primary") | .Zones) = []' <<<"$saved")")"
+check "preview: nothing saved" "$saved" "$(settings | jq -c "$paths profile")"
+check "preview: no settings, bad request" 400 "$(status POST /JellyTag/Preview "$(jq -nc --arg id "$id" '{ItemId: $id, Profile: null}')")"
+check "preview: no image settings, bad request" 400 "$(status POST /JellyTag/Preview "$(jq -nc --arg id "$id" '{ItemId: $id, Profile: {Images: null}}')")"
+text=$(jq -c '(.Images[] | select(.ImageType == "Primary") | .Zones[].Lines[].Panels[] | select(.Type == "Resolution") | .Style) = "Text"' <<<"$saved")
 check "preview: custom text not saved yet is drawn" true "$([[ $(preview "$text" '[{"Key":"4k","Text":"UHD"}]') != $(preview "$text") ]] && echo true || echo false)"
 id=$(item "JT Best Audio")
 check "preview: audio highest, same image as the served poster" "$(served "$id")" "$(preview "$saved")"
 config '(panel("Audio") | .ShowMode) = "DefaultTrack"'
-check "preview: audio default track, same image as the served poster" "$(served "$id")" "$(preview "$(settings | jq -c "$paths poster")")"
+check "preview: audio default track, same image as the served poster" "$(served "$id")" "$(preview "$(settings | jq -c "$paths profile")")"
 config '(panel("Audio") | .ShowMode) = "Highest"'
 
 # --- Episodes (#22): drawn with the thumbnail settings, left alone when switched off
@@ -309,6 +319,10 @@ config '(panel("Audio") | .ShowMode) = "Highest"'
 episode=$(api GET "/Items?Recursive=true&IncludeItemTypes=Episode" | jq -r '.Items[0].Id')
 thumb=$(md5sum "$work/media/shows/JT Show/Season 01/JT Show S01E01-thumb.jpg" | cut -d' ' -f1)
 check "episode: thumbnail has badges" true "$([[ $(served "$episode") != "$thumb" ]] && echo true || echo false)"
+saved=$(settings | jq -c "$paths profile")
+check "episode preview: thumb tab, same image as the served one" "$(served "$episode")" "$(preview "$saved" null Thumb "$episode")"
+check "episode preview: poster tab, no badges" "$thumb" "$(preview "$saved" null Primary "$episode")"
+check "episode preview: switched off, no badges" "$thumb" "$(preview "$(jq -c '.ShowOnEpisodes = false' <<<"$saved")" null Thumb "$episode")"
 config '(profile | .ShowOnEpisodes) = false'
 check "episode: switched off, original thumbnail" "$thumb" "$(served "$episode")"
 config '(profile | .ShowOnEpisodes) = true'
