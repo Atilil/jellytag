@@ -110,6 +110,12 @@ The stable name of a badge (`4k`, `atmos`, `h264`), used to attach custom badges
 and color overrides to it.
 _Avoid_: Badge id, badge type
 
+**Badge option**:
+What the user ticks in a panel to show some badges. A badge option covers one
+badge key, or several (Channel layout covers 7.1, 5.1 and stereo; Dolby Vision
+profile covers one badge key per profile).
+_Avoid_: Checkbox, badge type
+
 **Style**:
 Whether a panel draws image badges (pictures) or text badges (text on a colored
 background).
@@ -122,6 +128,11 @@ _Avoid_: Badge type override
 An image or a text supplied by the user that replaces a default badge, in every
 profile.
 _Avoid_: Upload, override, custom text
+
+**Badge pack**:
+A set of badge images chosen for the whole server. A custom badge wins over the
+pack, and a badge missing from the pack comes from the default pack.
+_Avoid_: Theme, preset, skin
 
 **Library badge**:
 A badge of the library category, showing the name of a library the item belongs
