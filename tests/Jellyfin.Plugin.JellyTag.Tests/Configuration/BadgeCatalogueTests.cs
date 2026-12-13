@@ -1,7 +1,6 @@
 using System.Globalization;
 using Jellyfin.Plugin.JellyTag.Configuration;
 using Jellyfin.Plugin.JellyTag.Services;
-using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 
@@ -79,12 +78,8 @@ public class BadgeCatalogueTests
         var sources = videos.Select(v => new MediaSourceInfo { MediaStreams = [v] })
             .Concat(audios.Select(a => new MediaSourceInfo { MediaStreams = [a] }));
         return QualityDetectionService.MergeVersionBadges(sources, includeResolution: true)
-            .Concat(QualityDetectionService.DetectItemBadges(new Movie
-            {
-                RunTimeTicks = TimeSpan.FromMinutes(90).Ticks,
-                Video3DFormat = Video3DFormat.FullSideBySide
-            }))
-            .Concat(QualityDetectionService.DetectRatings(new Movie { CommunityRating = 7f, CriticRating = 70f }));
+            .Concat(QualityDetectionService.DetectLengthAnd3D(new VideoFacts([], TimeSpan.FromMinutes(90).Ticks, Is3D: true)))
+            .Concat(QualityDetectionService.DetectRatings(7f, 70f));
     }
 
     private static readonly BadgeCategory[] ComputedPerItem = [BadgeCategory.Language, BadgeCategory.Subtitle, BadgeCategory.Library];

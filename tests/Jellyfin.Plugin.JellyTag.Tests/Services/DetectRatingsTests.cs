@@ -1,5 +1,4 @@
 using Jellyfin.Plugin.JellyTag.Services;
-using MediaBrowser.Controller.Entities.Movies;
 
 namespace Jellyfin.Plugin.JellyTag.Tests.Services;
 
@@ -7,7 +6,7 @@ namespace Jellyfin.Plugin.JellyTag.Tests.Services;
 public class DetectRatingsTests
 {
     private static string Texts(float? community, float? critic) =>
-        string.Join(",", QualityDetectionService.DetectRatings(new Movie { CommunityRating = community, CriticRating = critic })
+        string.Join(",", QualityDetectionService.DetectRatings(community, critic)
             .Select(b => $"{b.BadgeKey}={b.DisplayText}"));
 
     [Fact]
@@ -20,7 +19,7 @@ public class DetectRatingsTests
     [Fact]
     public void Icons_FollowTheBadgeKeys()
     {
-        var icons = QualityDetectionService.DetectRatings(new Movie { CommunityRating = 7.8f, CriticRating = 92f }).Select(b => b.IconFileName);
+        var icons = QualityDetectionService.DetectRatings(7.8f, 92f).Select(b => b.IconFileName);
         Assert.Equal(["badge-rating.svg", "badge-critic.svg"], icons);
     }
 

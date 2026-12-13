@@ -33,19 +33,6 @@ public class QualityDetectionService : IQualityDetectionService
         _logger = logger;
     }
 
-    /// <inheritdoc />
-    public VideoQuality GetQuality(Guid itemId)
-    {
-        var item = _libraryManager.GetItemById(itemId);
-        if (item == null)
-        {
-            _logger.LogDebug("Item not found: {ItemId}", itemId);
-            return VideoQuality.Unknown;
-        }
-
-        return GetQualityFromItem(item);
-    }
-
     public static VideoQuality DetermineQuality(int width, int height)
     {
         // A tier is reached by the width (wide and scope formats) or the height
@@ -62,44 +49,6 @@ public class QualityDetectionService : IQualityDetectionService
     }
 
     /// <inheritdoc />
-    public VideoQuality GetQualityFromItem(BaseItem item)
-    {
-        if (item is Video video)
-        {
-            return GetQualityFromVideo(video);
-        }
-
-        var query = new InternalItemsQuery
-        {
-            ParentId = item.Id,
-            Recursive = true,
-            IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Episode],
-            Limit = 10
-        };
-        var children = _libraryManager.GetItemList(query);
-        var bestQuality = VideoQuality.Unknown;
-        foreach (var child in children)
-        {
-            if (child is Video childVideo)
-            {
-                var q = GetQualityFromVideo(childVideo);
-                if (q != VideoQuality.Unknown && (bestQuality == VideoQuality.Unknown || q > bestQuality))
-                {
-                    bestQuality = q;
-                    if (bestQuality == VideoQuality.UHD4K) break;
-                }
-            }
-        }
-
-        if (bestQuality != VideoQuality.Unknown)
-        {
-            _logger.LogDebug("Resolved quality {Quality} for parent item: {ItemName}", bestQuality, item.Name);
-        }
-
-        return bestQuality;
-    }
-
-    /// <inheritdoc />
     public List<BadgeInfo> DetectAllBadges(BaseItem item)
     {
         if (_badgeCache.TryGetValue(item.Id, out var cached) && DateTime.UtcNow - cached.CachedAt < BadgeCacheTtl)
@@ -107,7 +56,18 @@ public class QualityDetectionService : IQualityDetectionService
             return new List<BadgeInfo>(cached.Badges);
         }
 
-        var badges = DetectAllBadgesInternal(item);
+        List<BadgeInfo> badges;
+        try
+        {
+            badges = Detect(CollectFacts(item));
+        }
+        catch (Exception ex)
+        {
+            // A badge detection bug must not break the image: it is then served without badges.
+            _logger.LogWarning(ex, "Failed to detect badges for item: {ItemName}", item.Name);
+            badges = [];
+        }
+
         _badgeCache[item.Id] = (badges, DateTime.UtcNow);
 
         // Periodically evict expired entries to prevent unbounded memory growth
@@ -134,73 +94,116 @@ public class QualityDetectionService : IQualityDetectionService
         _badgeCache.Clear();
     }
 
-    private List<BadgeInfo> DetectAllBadgesInternal(BaseItem item)
+    /// <summary>
+    /// The facts detection reads about an item: its own video, or for a series or a season its
+    /// first episodes, and its ratings.
+    /// </summary>
+    private ItemFacts CollectFacts(BaseItem item)
     {
-        var badges = new List<BadgeInfo>();
-
         if (item is Video video)
         {
-            DetectBadgesFromVideo(video, badges);
+            var facts = CollectVideo(video);
+            if (facts.Versions.Count > 1)
+            {
+                _logger.LogDebug("Merging badges from {Count} versions of {ItemName}", facts.Versions.Count, video.Name);
+            }
+
+            return new ItemFacts(facts, [], item.CommunityRating, item.CriticRating);
         }
-        else
+
+        var query = new InternalItemsQuery
         {
-            var query = new InternalItemsQuery
-            {
-                ParentId = item.Id,
-                Recursive = true,
-                IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Episode],
-                Limit = 10
-            };
-            var children = _libraryManager.GetItemList(query);
+            ParentId = item.Id,
+            Recursive = true,
+            IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Episode],
+            Limit = 10
+        };
+        var episodes = _libraryManager.GetItemList(query).OfType<Video>().Select(CollectVideo).ToList();
+        return new ItemFacts(null, episodes, item.CommunityRating, item.CriticRating);
+    }
 
-            var bestResolution = VideoQuality.Unknown;
-            Video? bestVideo = null;
-
-            foreach (var child in children)
-            {
-                if (child is Video childVideo)
-                {
-                    var q = GetQualityFromVideo(childVideo);
-                    if (q != VideoQuality.Unknown && (bestResolution == VideoQuality.Unknown || q > bestResolution))
-                    {
-                        bestResolution = q;
-                        bestVideo = childVideo;
-                    }
-
-                    bestVideo ??= childVideo;
-                }
-            }
-
-            if (bestResolution != VideoQuality.Unknown)
-            {
-                badges.Add(CreateResolutionBadge(bestResolution));
-            }
-
-            if (bestVideo != null)
-            {
-                DetectHdrAndAudioBadges(bestVideo, badges);
-            }
+    private VideoFacts CollectVideo(Video video)
+    {
+        IReadOnlyList<MediaSourceInfo> versions;
+        try
+        {
+            versions = video.GetMediaSources(false) ?? [];
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to get media sources for video item: {ItemName}", video.Name);
+            versions = [];
         }
 
-        badges.AddRange(DetectRatings(item));
-        return badges;
+        return new VideoFacts(versions, video.RunTimeTicks, video.Video3DFormat.HasValue);
     }
 
     /// <summary>
-    /// Rating badges from the item's own metadata: community rating out of 10, critic rating
-    /// in percent. The provider that wrote them is not recorded, hence no source label.
+    /// The badges of an item, from its collected facts: a movie or an episode gets the badges of
+    /// every version, a series or a season those of its best episode.
     /// </summary>
-    internal static List<BadgeInfo> DetectRatings(BaseItem item)
+    internal static List<BadgeInfo> Detect(ItemFacts facts)
+    {
+        var badges = facts.Video != null
+            ? DetectVideo(facts.Video, isTheItem: true)
+            : DetectBestEpisode(facts.Episodes);
+        badges.AddRange(DetectRatings(facts.CommunityRating, facts.CriticRating));
+        return badges;
+    }
+
+    // The best resolution among the episodes, and the other badges of the first episode that has it
+    // (of the first episode when none has a known resolution).
+    private static List<BadgeInfo> DetectBestEpisode(IReadOnlyList<VideoFacts> episodes)
+    {
+        var badges = new List<BadgeInfo>();
+        var bestResolution = VideoQuality.Unknown;
+        VideoFacts? bestEpisode = null;
+        foreach (var episode in episodes)
+        {
+            var quality = BestQuality(episode);
+            if (quality > bestResolution)
+            {
+                bestResolution = quality;
+                bestEpisode = episode;
+            }
+
+            bestEpisode ??= episode;
+        }
+
+        if (bestResolution != VideoQuality.Unknown)
+        {
+            badges.Add(CreateResolutionBadge(bestResolution));
+        }
+
+        if (bestEpisode != null)
+        {
+            badges.AddRange(DetectVideo(bestEpisode, isTheItem: false));
+        }
+
+        return badges;
+    }
+
+    private static VideoQuality BestQuality(VideoFacts video) => video.Versions
+        .Select(v => v.MediaStreams?.FirstOrDefault(s => s.Type == MediaStreamType.Video))
+        .Select(s => s == null ? VideoQuality.Unknown : DetermineQuality(s.Width ?? 0, s.Height ?? 0))
+        .DefaultIfEmpty(VideoQuality.Unknown)
+        .Max();
+
+    /// <summary>
+    /// Rating badges: community rating out of 10, critic rating in percent. The provider that wrote
+    /// them is not recorded, hence no source label.
+    /// </summary>
+    internal static List<BadgeInfo> DetectRatings(float? communityRating, float? criticRating)
     {
         var badges = new List<BadgeInfo>();
 
         // Providers without a rating may store 0: no badge rather than "0.0/10".
-        if (item.CommunityRating is float community && community > 0)
+        if (communityRating is float community && community > 0)
         {
             badges.Add(RatingBadge("rating", community.ToString("0.0", CultureInfo.InvariantCulture)));
         }
 
-        if (item.CriticRating is float critic && critic > 0)
+        if (criticRating is float critic && critic > 0)
         {
             badges.Add(RatingBadge("critic", ((int)Math.Round(critic)).ToString(CultureInfo.InvariantCulture) + "%"));
         }
@@ -211,9 +214,9 @@ public class QualityDetectionService : IQualityDetectionService
     private static BadgeInfo RatingBadge(string key, string text) => BadgeCatalogue.Badge(BadgeCategory.Rating, key, text);
 
     /// <summary>
-    /// Badges of the item itself rather than of its media streams: video length and 3D.
+    /// Badges of the video itself rather than of its media streams: video length and 3D.
     /// </summary>
-    internal static List<BadgeInfo> DetectItemBadges(Video video)
+    internal static List<BadgeInfo> DetectLengthAnd3D(VideoFacts video)
     {
         var badges = new List<BadgeInfo>();
         var runtimeText = FormatRuntime(video.RunTimeTicks);
@@ -222,7 +225,7 @@ public class QualityDetectionService : IQualityDetectionService
             badges.Add(BadgeCatalogue.Badge(BadgeCategory.Runtime, "runtime", runtimeText));
         }
 
-        if (video.Video3DFormat.HasValue)
+        if (video.Is3D)
         {
             badges.Add(BadgeCatalogue.Badge(BadgeCategory.Hdr, "3d"));
         }
@@ -230,64 +233,34 @@ public class QualityDetectionService : IQualityDetectionService
         return badges;
     }
 
-    private void DetectBadgesFromVideo(Video video, List<BadgeInfo> badges)
+    // The resolution and the video length are those of the item itself: a series shows its best
+    // resolution among all its episodes, and no length.
+    private static List<BadgeInfo> DetectVideo(VideoFacts video, bool isTheItem)
     {
-        DetectBadgesFromVideo(video, badges, includeResolution: true);
-    }
+        var merged = MergeVersionBadges(video.Versions, includeResolution: isTheItem);
+        var seen = new HashSet<string>(merged.Select(UniqueKey), StringComparer.OrdinalIgnoreCase);
 
-    private void DetectHdrAndAudioBadges(Video video, List<BadgeInfo> badges)
-    {
-        DetectBadgesFromVideo(video, badges, includeResolution: false);
-    }
-
-    private void DetectBadgesFromVideo(Video video, List<BadgeInfo> badges, bool includeResolution)
-    {
-        try
+        foreach (var badge in DetectLengthAnd3D(video).Where(b => isTheItem || b.Category != BadgeCategory.Runtime))
         {
-            // GetMediaSources returns one entry per version (merged / alternate versions),
-            // so scan all of them instead of only the first.
-            var mediaSources = video.GetMediaSources(false) ?? new List<MediaSourceInfo>();
-
-            var merged = MergeVersionBadges(mediaSources, includeResolution);
-            var seen = new HashSet<string>(merged.Select(UniqueKey), StringComparer.OrdinalIgnoreCase);
-
-            void AddUnique(BadgeInfo badge)
+            if (seen.Add(UniqueKey(badge)))
             {
-                if (seen.Add(UniqueKey(badge)))
-                {
-                    merged.Add(badge);
-                }
-            }
-
-            // The video length of a movie or an episode only, not the one of a series' best episode.
-            foreach (var badge in DetectItemBadges(video).Where(b => includeResolution || b.Category != BadgeCategory.Runtime))
-            {
-                AddUnique(badge);
-            }
-
-            // A subtitle language may have its audio in another version of the item.
-            var audioLanguages = merged
-                .Where(b => b.Category == BadgeCategory.Language)
-                .Select(b => NormalizeLanguage(b.BadgeKey))
-                .ToHashSet();
-            foreach (var sub in merged.Where(b => b.Category == BadgeCategory.Subtitle))
-            {
-                sub.HasMatchingAudio |= audioLanguages.Contains(SubtitleLanguage(sub.BadgeKey));
-            }
-
-            // Order best-first so the "Highest" display mode keeps the best badge across versions.
-            // OrderBy is stable, so languages keep the order of the primary version first.
-            badges.AddRange(OrderBestFirst(merged));
-
-            if (mediaSources.Count > 1)
-            {
-                _logger.LogDebug("Merged badges from {Count} versions of {ItemName}", mediaSources.Count, video.Name);
+                merged.Add(badge);
             }
         }
-        catch (Exception ex)
+
+        // A subtitle language may have its audio in another version of the item.
+        var audioLanguages = merged
+            .Where(b => b.Category == BadgeCategory.Language)
+            .Select(b => NormalizeLanguage(b.BadgeKey))
+            .ToHashSet();
+        foreach (var sub in merged.Where(b => b.Category == BadgeCategory.Subtitle))
         {
-            _logger.LogWarning(ex, "Failed to detect badges for video: {ItemName}", video.Name);
+            sub.HasMatchingAudio |= audioLanguages.Contains(SubtitleLanguage(sub.BadgeKey));
         }
+
+        // Order best-first so the "Highest" display mode keeps the best badge across versions.
+        // OrderBy is stable, so languages keep the order of the primary version first.
+        return OrderBestFirst(merged);
     }
 
     private static string UniqueKey(BadgeInfo badge) => $"{badge.Category}:{badge.BadgeKey}";
@@ -649,28 +622,4 @@ public class QualityDetectionService : IQualityDetectionService
         VideoQuality.SD => "sd",
         _ => throw new ArgumentOutOfRangeException(nameof(quality), quality, "No badge for an unknown resolution")
     });
-
-    private VideoQuality GetQualityFromVideo(Video video)
-    {
-        try
-        {
-            // Best quality across all versions of the item
-            var best = VideoQuality.Unknown;
-            foreach (var mediaSource in video.GetMediaSources(false) ?? new List<MediaSourceInfo>())
-            {
-                var videoStream = mediaSource.MediaStreams?.FirstOrDefault(s => s.Type == MediaStreamType.Video);
-                if (videoStream == null) continue;
-
-                var q = DetermineQuality(videoStream.Width ?? 0, videoStream.Height ?? 0);
-                if (q > best) best = q;
-            }
-
-            return best;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get media sources for video item: {ItemName}", video.Name);
-            return VideoQuality.Unknown;
-        }
-    }
 }
