@@ -13,7 +13,9 @@ public static class ConfigMigration
     /// </summary>
     public static void RenameBetaZoneSettings(IEnumerable<BadgeProfile> profiles)
     {
-        foreach (var zone in profiles.SelectMany(p => p.Images).SelectMany(i => i.Zones))
+        // Runs before the normalizer repairs null lists (hand-edited or imported files): skip them.
+        var zones = profiles.SelectMany(p => p?.Images ?? []).SelectMany(i => i?.Zones ?? []).OfType<BadgeZone>();
+        foreach (var zone in zones)
         {
             if (zone.Arrangement is { } arrangement)
             {

@@ -24,6 +24,7 @@ public static class ConfigNormalizer
 
         foreach (var profile in profiles)
         {
+            profile.Images ??= new();
             NormalizeImages(profile.Images);
         }
 
@@ -66,6 +67,7 @@ public static class ConfigNormalizer
                 image.SameAs = null;
             }
 
+            image.Zones ??= new();
             NormalizeZones(image.Zones);
         }
 
@@ -78,6 +80,7 @@ public static class ConfigNormalizer
         var merged = new List<BadgeZone>();
         foreach (var zone in zones.Where(z => z != null))
         {
+            zone.Lines ??= new();
             var existing = merged.FirstOrDefault(z => z.Position == zone.Position);
             if (existing == null)
             {
@@ -94,7 +97,14 @@ public static class ConfigNormalizer
         {
             foreach (var line in zone.Lines.Where(l => l != null))
             {
+                line.Panels ??= new();
                 line.Panels.RemoveAll(p => p == null || !seen.Add(p.Type));
+                foreach (var panel in line.Panels)
+                {
+                    panel.BadgeTypeOverrides ??= new();
+                    panel.EnabledBadges ??= new();
+                    panel.LanguageCodes ??= new();
+                }
             }
 
             zone.Lines.RemoveAll(l => l == null || l.Panels.Count == 0);

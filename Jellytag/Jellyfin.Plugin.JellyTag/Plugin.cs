@@ -38,7 +38,16 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         BadgeFolderPath = Path.Combine(applicationPaths.DataPath, "jellytag");
 
         MoveOutOfPluginsFolder(applicationPaths.PluginsPath);
-        UpgradeSavedConfiguration();
+        try
+        {
+            UpgradeSavedConfiguration();
+        }
+        catch (Exception ex)
+        {
+            // A plugin whose constructor throws is not loaded at all, so its settings page could
+            // not be reached to import working settings or reset them.
+            _logger.LogError(ex, "Failed to convert or repair the JellyTag settings; import working settings or reset them from the settings page");
+        }
     }
 
     /// <inheritdoc />

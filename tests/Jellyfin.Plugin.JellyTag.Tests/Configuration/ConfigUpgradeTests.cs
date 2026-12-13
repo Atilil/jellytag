@@ -66,6 +66,68 @@ public class ConfigUpgradeTests
         Assert.Equal(json, JsonSerializer.Serialize(imported, SettingsJson.Export));
     }
 
+    // An import or a hand-edited file can carry null instead of a list at any level.
+    [Fact]
+    public void NullLists_AreRepairedAsEmpty()
+    {
+        var json = """
+            {
+              "ConfigVersion": 1,
+              "Profiles": [
+                null,
+                { "Id": "daeb47a3-cbe4-4455-9dd2-aa166fd7fcb1", "Images": [
+                  null,
+                  { "ImageType": 5, "Zones": null },
+                  { "ImageType": 0, "Zones": [
+                    null,
+                    { "Position": 0, "Lines": null },
+                    { "Position": 1, "Lines": [
+                      null,
+                      { "Panels": null },
+                      { "Panels": [ null, { "Type": 0, "EnabledBadges": null, "BadgeTypeOverrides": null, "LanguageCodes": null } ] }
+                    ] }
+                  ] }
+                ] },
+                { "Name": "Anime", "Images": null }
+              ],
+              "LibraryAssignments": null,
+              "CustomBadgeTexts": null
+            }
+            """;
+        var config = JsonSerializer.Deserialize<PluginConfiguration>(json)!;
+
+        config.Upgrade(userSettings: true);
+
+        Assert.Empty(config.LibraryAssignments);
+        Assert.Empty(config.CustomBadgeTexts);
+        Assert.Equal(2, config.Profiles.Count);
+        Assert.All(config.Profiles, p => Assert.Equal(4, p.Images.Count));
+        var zone = Assert.Single(config.Profiles[0].Images[0].Zones);
+        var panel = Assert.Single(Assert.Single(zone.Lines).Panels);
+        Assert.Empty(panel.EnabledBadges);
+        Assert.Empty(panel.BadgeTypeOverrides);
+        Assert.Empty(panel.LanguageCodes);
+    }
+
+    [Fact]
+    public void NullProfiles_GetTheDefaultProfile()
+    {
+        var config = JsonSerializer.Deserialize<PluginConfiguration>("""{ "ConfigVersion": 1, "Profiles": null }""")!;
+
+        config.Upgrade(userSettings: true);
+
+        Assert.Equal(BadgeProfile.DefaultProfileId, Assert.Single(config.Profiles).Id);
+    }
+
+    [Fact]
+    public void Unconverted_NullExcludedLibraries_Converts()
+    {
+        var config = JsonSerializer.Deserialize<PluginConfiguration>("""{ "ExcludedLibraryIds": null }""")!;
+
+        Assert.True(config.Upgrade(userSettings: true));
+        Assert.Empty(config.LibraryAssignments);
+    }
+
     private static string Xml(PluginConfiguration config)
     {
         using var writer = new StringWriter();

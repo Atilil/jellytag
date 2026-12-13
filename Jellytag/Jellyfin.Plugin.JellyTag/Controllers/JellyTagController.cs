@@ -508,26 +508,39 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("File too large. Maximum size is 1 MB.");
         }
 
+        PluginConfiguration? imported;
         try
         {
             using var stream = file.OpenReadStream();
-            var imported = await JsonSerializer.DeserializeAsync<PluginConfiguration>(stream).ConfigureAwait(false);
-            if (imported == null)
-            {
-                return BadRequest("Invalid configuration file");
-            }
-
-            plugin.UpdateConfiguration(imported);
-            _cacheService.ClearCache();
-            _qualityService.ClearBadgeCache();
-            _overlayService.ReloadBadges();
-
-            return NoContent();
+            imported = await JsonSerializer.DeserializeAsync<PluginConfiguration>(stream).ConfigureAwait(false);
         }
         catch (JsonException)
         {
             return BadRequest("Invalid JSON format");
         }
+
+        if (imported == null)
+        {
+            return BadRequest("Invalid configuration file");
+        }
+
+        // UpdateConfiguration upgrades again, but by then the settings are known to convert: a file
+        // that cannot be converted is the uploader's error, not the server's.
+        try
+        {
+            imported.Upgrade(userSettings: true);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest($"Invalid configuration file: {ex.Message}");
+        }
+
+        plugin.UpdateConfiguration(imported);
+        _cacheService.ClearCache();
+        _qualityService.ClearBadgeCache();
+        _overlayService.ReloadBadges();
+
+        return NoContent();
     }
 
     /// <summary>

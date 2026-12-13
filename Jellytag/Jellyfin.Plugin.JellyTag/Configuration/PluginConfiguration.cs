@@ -297,6 +297,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <returns>True when the format changed, so the caller saves the result.</returns>
     public bool Upgrade(bool userSettings)
     {
+        // A JSON import or a hand-edited file can hold null where a list is expected.
+        Profiles ??= new();
+        LibraryAssignments ??= new();
+        CustomBadgeTexts ??= new();
+        ExcludedLibraryIds ??= new();
+
         var upgraded = false;
         if (ConfigVersion < 1)
         {
