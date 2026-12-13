@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Jellyfin.Plugin.JellyTag.Configuration;
+using Jellyfin.Plugin.JellyTag.Services;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Plugins;
@@ -34,7 +35,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         _logger = logger;
 
         CacheFolderPath = Path.Combine(applicationPaths.CachePath, "jellytag");
-        BadgeFolderPath = Path.Combine(applicationPaths.DataPath, "jellytag");
+        BadgeFolderPath = DataFolderIn(applicationPaths);
 
         MoveOutOfPluginsFolder(applicationPaths.PluginsPath);
         try
@@ -67,6 +68,13 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// Gets the folder holding persistent plugin data (custom badges), under Jellyfin's data directory.
     /// </summary>
     public string BadgeFolderPath { get; }
+
+    /// <summary>
+    /// The folder holding persistent plugin data, for services built before the plugin instance.
+    /// </summary>
+    /// <param name="applicationPaths">Jellyfin's paths.</param>
+    /// <returns>The plugin data folder.</returns>
+    internal static string DataFolderIn(IApplicationPaths applicationPaths) => Path.Combine(applicationPaths.DataPath, "jellytag");
 
     /// <inheritdoc />
     /// <remarks>
@@ -188,10 +196,10 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 return;
             }
 
-            var legacyBadges = Path.Combine(legacyPath, "custom-badges");
+            var legacyBadges = BadgeImages.CustomFolderIn(legacyPath);
             if (Directory.Exists(legacyBadges))
             {
-                MoveCustomBadges(legacyBadges, Path.Combine(BadgeFolderPath, "custom-badges"));
+                MoveCustomBadges(legacyBadges, BadgeImages.CustomFolderIn(BadgeFolderPath));
             }
 
             Directory.Delete(legacyPath, true);

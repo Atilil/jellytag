@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Jellyfin.Plugin.JellyTag.Configuration;
@@ -23,8 +22,7 @@ public partial class JellyTagController : ControllerBase
     private readonly IImageOverlayService _overlayService;
     private readonly IQualityDetectionService _qualityService;
     private readonly ILibraryManager _libraryManager;
-
-    private static readonly string[] SupportedBadgeExtensions = { ".svg", ".png", ".jpg", ".jpeg" };
+    private readonly BadgeImages _badgeImages;
 
     [GeneratedRegex(@"^[a-zA-Z0-9._-]+$")]
     private static partial Regex SafeBadgeKeyRegex();
@@ -36,12 +34,14 @@ public partial class JellyTagController : ControllerBase
         IImageCacheService cacheService,
         IImageOverlayService overlayService,
         IQualityDetectionService qualityService,
-        ILibraryManager libraryManager)
+        ILibraryManager libraryManager,
+        BadgeImages badgeImages)
     {
         _cacheService = cacheService;
         _overlayService = overlayService;
         _qualityService = qualityService;
         _libraryManager = libraryManager;
+        _badgeImages = badgeImages;
     }
 
     /// <summary>
@@ -187,23 +187,12 @@ public partial class JellyTagController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult GetBadge(string quality)
     {
-        var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-        var resourceNames = assembly.GetManifestResourceNames();
-
         var fileName = BadgeCatalogue.Find(quality)?.FileName;
         if (string.IsNullOrEmpty(fileName))
             return NotFound("Invalid quality");
 
-        var resourceName = resourceNames.FirstOrDefault(r => r.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
-        if (resourceName == null)
-            return NotFound($"Resource not found: {fileName}");
-
-        var stream = assembly.GetManifestResourceStream(resourceName);
-        if (stream == null)
-            return NotFound("Stream is null");
-
-        var contentType = fileName.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? "image/svg+xml" : "image/png";
-        return File(stream, contentType);
+        var image = _badgeImages.Find(Path.GetFileNameWithoutExtension(fileName));
+        return image == null ? NotFound($"No image for {fileName}") : File(image.Data, image.ContentType);
     }
 
     /// <summary>
@@ -232,48 +221,19 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("File too large. Maximum size is 5 MB.");
         }
 
-        var extension = file.ContentType.ToLowerInvariant() switch
-        {
-            "image/png" => ".png",
-            "image/jpeg" => ".jpg",
-            "image/svg+xml" => ".svg",
-            _ => null
-        };
+        var format = BadgeImage.FormatOf(file.ContentType);
 
-        if (extension == null)
+        if (format == null)
         {
             return BadRequest("Only PNG, JPEG, and SVG files are accepted");
         }
 
-        var dataFolder = Plugin.Instance?.BadgeFolderPath;
-        if (string.IsNullOrEmpty(dataFolder))
+        var content = file.OpenReadStream();
+        await using (content.ConfigureAwait(false))
         {
-            return BadRequest("Plugin data folder not available");
+            await _badgeImages.SaveCustomAsync(BadgeCatalogue.FileStem(badgeKey), format.Value, content).ConfigureAwait(false);
         }
 
-        var customDir = Path.Combine(dataFolder, "custom-badges");
-        Directory.CreateDirectory(customDir);
-
-        // Delete existing custom badges for this key (all extensions)
-        var stem = BadgeCatalogue.FileStem(badgeKey);
-        foreach (var ext in SupportedBadgeExtensions)
-        {
-            var existing = Path.Combine(customDir, stem + ext);
-            if (System.IO.File.Exists(existing))
-            {
-                System.IO.File.Delete(existing);
-            }
-        }
-
-        var fileName = stem + extension;
-        var filePath = Path.Combine(customDir, fileName);
-
-        using (var stream = new FileStream(filePath, FileMode.Create))
-        {
-            await file.CopyToAsync(stream).ConfigureAwait(false);
-        }
-
-        // Reload badges and clear cache
         _overlayService.ReloadBadges();
         _cacheService.ClearCache();
 
@@ -294,27 +254,7 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("Invalid badge key");
         }
 
-        var dataFolder = Plugin.Instance?.BadgeFolderPath;
-        if (string.IsNullOrEmpty(dataFolder))
-        {
-            return NotFound();
-        }
-
-        var stem = BadgeCatalogue.FileStem(badgeKey);
-        var customDir = Path.Combine(dataFolder, "custom-badges");
-        var found = false;
-
-        foreach (var ext in SupportedBadgeExtensions)
-        {
-            var filePath = Path.Combine(customDir, stem + ext);
-            if (System.IO.File.Exists(filePath))
-            {
-                System.IO.File.Delete(filePath);
-                found = true;
-            }
-        }
-
-        if (!found)
+        if (!_badgeImages.DeleteCustom(BadgeCatalogue.FileStem(badgeKey)))
         {
             return NotFound("Custom badge not found");
         }
@@ -333,26 +273,7 @@ public partial class JellyTagController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult GetCustomBadges()
     {
-        var dataFolder = Plugin.Instance?.BadgeFolderPath;
-        if (string.IsNullOrEmpty(dataFolder))
-        {
-            return Ok(Array.Empty<string>());
-        }
-
-        var customDir = Path.Combine(dataFolder, "custom-badges");
-        if (!Directory.Exists(customDir))
-        {
-            return Ok(Array.Empty<string>());
-        }
-
-        var files = Directory.GetFiles(customDir)
-            .Where(f => SupportedBadgeExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
-            .Select(Path.GetFileNameWithoutExtension)
-            .Where(stem => stem!.StartsWith("badge-", StringComparison.Ordinal) || stem.StartsWith("flag-", StringComparison.Ordinal))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        return Ok(files);
+        return Ok(_badgeImages.CustomStems());
     }
 
     /// <summary>
@@ -367,8 +288,7 @@ public partial class JellyTagController : ControllerBase
     }
 
     /// <summary>
-    /// Serves a badge preview image. Returns custom badge if present, otherwise embedded default.
-    /// Order: custom (svg > png > jpg) → embedded (svg > png).
+    /// Serves the image a badge is drawn from: its custom badge if present, otherwise the badge pack's.
     /// </summary>
     [HttpGet("BadgePreview/{badgeKey}")]
     [Authorize]
@@ -381,58 +301,8 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("Invalid badge key");
         }
 
-        var stem = BadgeCatalogue.FileStem(badgeKey);
-
-        // Check custom badges first: SVG > PNG > JPG > JPEG
-        var dataFolder = Plugin.Instance?.BadgeFolderPath;
-        if (!string.IsNullOrEmpty(dataFolder))
-        {
-            var customDir = Path.Combine(dataFolder, "custom-badges");
-            foreach (var ext in SupportedBadgeExtensions)
-            {
-                var customPath = Path.Combine(customDir, stem + ext);
-                if (System.IO.File.Exists(customPath))
-                {
-                    var ct = ext switch
-                    {
-                        ".svg" => "image/svg+xml",
-                        ".png" => "image/png",
-                        _ => "image/jpeg"
-                    };
-                    return PhysicalFile(customPath, ct);
-                }
-            }
-        }
-
-        // Fall back to embedded resources: SVG > PNG
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceNames = assembly.GetManifestResourceNames();
-
-        // Try SVG first
-        var svgResourceName = resourceNames
-            .FirstOrDefault(r => r.EndsWith($".{stem}.svg", StringComparison.OrdinalIgnoreCase));
-        if (svgResourceName != null)
-        {
-            var stream = assembly.GetManifestResourceStream(svgResourceName);
-            if (stream != null)
-            {
-                return File(stream, "image/svg+xml");
-            }
-        }
-
-        // Then PNG
-        var pngResourceName = resourceNames
-            .FirstOrDefault(r => r.EndsWith($".{stem}.png", StringComparison.OrdinalIgnoreCase));
-        if (pngResourceName != null)
-        {
-            var stream = assembly.GetManifestResourceStream(pngResourceName);
-            if (stream != null)
-            {
-                return File(stream, "image/png");
-            }
-        }
-
-        return NotFound();
+        var image = _badgeImages.Find(BadgeCatalogue.FileStem(badgeKey));
+        return image == null ? NotFound() : File(image.Data, image.ContentType);
     }
 
     /// <summary>
