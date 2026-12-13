@@ -294,6 +294,10 @@ check "logo: transparent around the band" 0 "$(pixel "$work/logo.png" 790 290)"
 # --- Configuration page: defaults of a new panel, preview of settings that are not saved
 
 check "panel defaults: every category for the logo" 9 "$(api GET /JellyTag/PanelDefaults | jq '.Logo.Panels | length')"
+catalogue=$(api GET /JellyTag/Catalogue)
+check "catalogue: channel layout saves three keys" "7.1,5.1,stereo" "$(jq -r '.Audio[-1].SavedKeys | join(",")' <<<"$catalogue")"
+check "catalogue: DV profile badge, image without custom text" "dvp8.1 DV P8.1 true false" \
+    "$(jq -r '.Hdr[-1].Badges[2] | "\(.Key) \(.Label) \(.HasImage) \(.HasCustomText)"' <<<"$catalogue")"
 title="JT 4K"
 id=$(item "$title")
 saved=$(settings | jq -c "$paths profile")

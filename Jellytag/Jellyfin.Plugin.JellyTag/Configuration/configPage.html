@@ -223,35 +223,30 @@
         var JellyTagConfig = { pluginUniqueId: 'f4a2e8c1-9b3d-4f7a-b6c5-2d8e1a3f9b04' };
 
         // ===== Panel definitions =====
+        // How each panel of fixed badges behaves; its badge options come from the badge catalogue.
         var PANEL_DEFS = {
             Res: {
-                badges: [{id:'4K',key:'4k',label:'4K / UHD'},{id:'1080p',key:'1080p',label:'1080p'},{id:'720p',key:'720p',label:'720p'},{id:'SD',key:'sd',label:'SD'}],
                 hasShowMode: true,
                 showModeOptions: [{v:'Highest',l:'Highest only'},{v:'All',l:'All'}]
             },
             Hdr: {
-                badges: [{id:'Hdr10',key:'hdr10',label:'HDR10'},{id:'Hdr10Plus',key:'hdr10plus',label:'HDR10+'},{id:'DV',key:'dv',label:'Dolby Vision'},{id:'HLG',key:'hlg',label:'HLG'},{id:'GenericHdr',key:'hdr',label:'Other HDR (unknown type)'},{id:'3D',key:'3d',label:'3D'},{id:'DvProfile',key:'dvprofile',label:'Dolby Vision profile (DV P8.1...)'}],
                 hasShowMode: true,
                 showModeOptions: [{v:'Highest',l:'Highest only'},{v:'All',l:'All'}]
             },
             Codec: {
-                badges: [{id:'H264',key:'h264',label:'H.264 / AVC'},{id:'HEVC',key:'hevc',label:'HEVC / H.265'},{id:'AV1',key:'av1',label:'AV1'},{id:'VP9',key:'vp9',label:'VP9'}],
                 hasShowMode: false
             },
             Audio: {
-                badges: [{id:'Atmos',key:'atmos',label:'Dolby Atmos'},{id:'DtsX',key:'dtsx',label:'DTS:X'},{id:'TrueHD',key:'truehd',label:'Dolby TrueHD'},{id:'DtsHdMa',key:'dtshdma',label:'DTS-HD MA'},{id:'Channel',key:'channel',label:'Channel layout (7.1/5.1/Stereo)'}],
                 hasShowMode: true,
                 showModeOptions: [{v:'Highest',l:'Highest only'},{v:'All',l:'All'},{v:'DefaultTrack',l:'Default track only'}]
             },
             Runtime: {
-                badges: [{id:'Runtime',key:'runtime',label:'Video length'}],
                 hasShowMode: false,
                 // A single badge, enabled with the panel, and only drawn as text.
                 single: true,
                 textOnly: true
             },
             Rating: {
-                badges: [{id:'Community',key:'rating',label:'TMDB / IMDb rating'},{id:'Critic',key:'critic',label:'Rotten Tomatoes critics'}],
                 hasShowMode: false,
                 fixedShowMode: 'All',
                 textOnly: true,
@@ -259,35 +254,6 @@
                 iconImages: true
             }
         };
-
-        // ===== Custom badges (shared by every profile and image type) =====
-        var DV_PROFILES = ['5', '7', '8.1', '8.2', '8.4', '10.0', '10.1', '10.2', '10.4'];
-        var KEY_LABELS = {
-            '4k':'4K', '1080p':'1080p', '720p':'720p', 'sd':'SD',
-            'hdr10':'HDR10', 'hdr10plus':'HDR10+', 'dv':'Dolby Vision', 'hlg':'HLG', 'hdr':'Other HDR', '3d':'3D',
-            'h264':'H.264', 'hevc':'HEVC', 'av1':'AV1', 'vp9':'VP9',
-            'atmos':'Atmos', 'dtsx':'DTS:X', 'truehd':'TrueHD', 'dtshdma':'DTS-HD MA',
-            '7.1':'7.1', '5.1':'5.1', 'stereo':'Stereo'
-        };
-        DV_PROFILES.forEach(function(p) { KEY_LABELS['dvp' + p] = 'DV P' + p; });
-        // Text drawn when the panel style is Text and no custom text is set.
-        var DEFAULT_TEXTS = {
-            '4k':'4K', '1080p':'1080p', '720p':'720p', 'sd':'SD',
-            'hdr10':'HDR10', 'hdr10plus':'HDR10+', 'dv':'DV', 'hlg':'HLG', 'hdr':'HDR', '3d':'3D',
-            'h264':'H.264', 'hevc':'HEVC', 'av1':'AV1', 'vp9':'VP9',
-            'atmos':'ATMOS', 'dtsx':'DTS:X', 'truehd':'TrueHD', 'dtshdma':'DTS-HD MA',
-            '7.1':'7.1', '5.1':'5.1', 'stereo':'STEREO'
-        };
-
-        // Badge keys behind a panel checkbox, with a custom image and/or a custom text.
-        function customKeysOf(b) {
-            if (b.key === 'channel') return { images: ['7.1', '5.1', 'stereo'], texts: ['7.1', '5.1', 'stereo'] };
-            if (b.key === 'dvprofile') return { images: DV_PROFILES.map(function(p) { return 'dvp' + p; }), texts: [] };
-            // Texts computed per item: nothing to replace.
-            if (b.key === 'runtime') return { images: [], texts: [] };
-            if (b.key === 'rating' || b.key === 'critic') return { images: [b.key], texts: [] };
-            return { images: [b.key], texts: [b.key] };
-        }
 
         // ===== Language picker: names from Jellyfin's own list, codes stored =====
         var cultures = [];          // [{name, codes:[...]}] sorted by name, from /Localization/Cultures
@@ -368,7 +334,7 @@
             document.querySelectorAll('.badge-cards[data-keys]').forEach(function(box) {
                 box.replaceChildren();
                 box.getAttribute('data-keys').split(',').forEach(function(key) {
-                    addBadgeCard(box, {key:key, label:box.getAttribute('data-label') || KEY_LABELS[key] || key}, g.custom, token);
+                    addBadgeCard(box, {key:key, label:box.getAttribute('data-label') || key}, g.custom, token);
                 });
             });
             document.querySelectorAll('.flag-cards').forEach(function(box) {
@@ -402,7 +368,7 @@
 
         // editing: the zone ({kind: 'zone', position}) or panel ({kind: 'panel', type}) open under the grid.
         // colorKey: the badge whose text colors are edited, '' for the whole panel.
-        var state = { config: null, libraries: [], defaults: null, profileId: DEFAULT_PROFILE_ID, tab: 'Primary', editing: null, colorKey: '', gallery: { custom: [], flags: [], stamp: 0 }, dirty: false };
+        var state = { config: null, libraries: [], defaults: null, catalogue: {}, profileId: DEFAULT_PROFILE_ID, tab: 'Primary', editing: null, colorKey: '', gallery: { custom: [], flags: [], stamp: 0 }, dirty: false };
 
         function q(id) { return document.querySelector('#' + id); }
         function authHeaders() { var t = ApiClient.accessToken(); return t ? {'Authorization': 'MediaBrowser Token="' + t + '"'} : {}; }
@@ -860,18 +826,19 @@
 
         function defOf(panel) { return PANEL_DEFS[DEF_OF_TYPE[panel.Type]]; }
 
-        // A checkbox can stand for several badge keys: "Channel layout" is 7.1, 5.1 and stereo.
-        function keysOfCheckbox(b) {
-            if (b.key === 'channel') return ['7.1', '5.1', 'stereo'];
-            return [b.key];
+        // The panel's badge options, from GET JellyTag/Catalogue. One can save several badge keys
+        // ("Channel layout" saves 7.1, 5.1 and stereo) and show several badges.
+        function optionsOf(panel) { return state.catalogue[panel.Type] || []; }
+        function isChecked(panel, option) {
+            return option.SavedKeys.some(function(k) { return panel.EnabledBadges.indexOf(k) >= 0; });
         }
-        function isChecked(panel, b) {
-            return keysOfCheckbox(b).some(function(k) { return panel.EnabledBadges.indexOf(k) >= 0; });
-        }
-        function checkedBadges(panel) {
+        function checkedOptions(panel) {
             var def = defOf(panel);
             if (!def) return [];
-            return def.single ? def.badges : def.badges.filter(function(b) { return isChecked(panel, b); });
+            return def.single ? optionsOf(panel) : optionsOf(panel).filter(function(o) { return isChecked(panel, o); });
+        }
+        function checkedBadges(panel) {
+            return checkedOptions(panel).reduce(function(all, o) { return all.concat(o.Badges); }, []);
         }
 
         function showModeOptions(panel) {
@@ -884,16 +851,10 @@
         function isTextOnly(panel) { var def = defOf(panel); return panel.Type === 'Subtitle' || !!(def && def.textOnly); }
         function isText(panel) { return isTextOnly(panel) || panel.Style === 'Text'; }
 
-        // Keys whose text colors can differ from the panel's: the checked badges. Badges computed per
-        // item (languages, subtitles, libraries) only have the panel's colors.
-        function colorKeys(panel) {
-            var keys = [];
-            checkedBadges(panel).forEach(function(b) {
-                if (b.key === 'runtime') return;
-                if (b.key === 'dvprofile') DV_PROFILES.forEach(function(p) { keys.push('dvp' + p); });
-                else keys = keys.concat(keysOfCheckbox(b));
-            });
-            return keys;
+        // Badges whose text colors can differ from the panel's: the checked badges. Badges computed per
+        // item (languages, subtitles, libraries, video length) only have the panel's colors.
+        function colorBadges(panel) {
+            return checkedBadges(panel).filter(function(b) { return b.HasOwnColors; });
         }
         function overrideOf(panel, key) {
             return (panel.BadgeTypeOverrides || []).filter(function(o) { return o.BadgeKey === key; })[0];
@@ -936,9 +897,9 @@
 
             // Badges
             if (def && !def.single) {
-                nodes.push(el('div', { class: 'jellytag-grid' }, def.badges.map(function(b) {
-                    var box = checkField('Badge_' + b.id, b.label, null, isChecked(panel, b));
-                    box.querySelector('input').setAttribute('data-badge', b.key);
+                nodes.push(el('div', { class: 'jellytag-grid' }, optionsOf(panel).map(function(o, i) {
+                    var box = checkField('Badge_' + i, o.Label, null, isChecked(panel, o));
+                    box.querySelector('input').setAttribute('data-option', i);
                     return box;
                 })));
             }
@@ -1007,13 +968,13 @@
         }
 
         function textColors(panel) {
-            var keys = colorKeys(panel);
-            if (keys.indexOf(state.colorKey) < 0) state.colorKey = '';
+            var badges = colorBadges(panel);
+            if (!badges.some(function(b) { return b.Key === state.colorKey; })) state.colorKey = '';
             var colors = colorsOf(panel, state.colorKey);
             var box = el('div', { class: 'jellytag-text-box' }, [
-                keys.length ? selectField('ColorKey', 'Colors for', [{ v: '', l: 'All badges of this panel', selected: !state.colorKey }].concat(keys.map(function(k) {
+                badges.length ? selectField('ColorKey', 'Colors for', [{ v: '', l: 'All badges of this panel', selected: !state.colorKey }].concat(badges.map(function(b) {
                     // A dot marks the badges with their own colors.
-                    return { v: k, l: (overrideOf(panel, k) ? '• ' : '') + (KEY_LABELS[k] || k), selected: state.colorKey === k };
+                    return { v: b.Key, l: (overrideOf(panel, b.Key) ? '• ' : '') + b.Label, selected: state.colorKey === b.Key };
                 }))) : null,
                 el('div', { class: 'jellytag-row' }, [
                     el('div', { class: 'inputContainer' }, [
@@ -1047,9 +1008,8 @@
                 });
             } else if (def) {
                 checkedBadges(panel).forEach(function(b) {
-                    var keys = customKeysOf(b);
-                    if (!text || def.iconImages) keys.images.forEach(function(k) { images.push({ key: k, label: KEY_LABELS[k] || k }); });
-                    if (text) keys.texts.forEach(function(k) { texts.push({ key: k, label: KEY_LABELS[k] || k, placeholder: DEFAULT_TEXTS[k] }); });
+                    if (b.HasImage && (!text || def.iconImages)) images.push({ key: b.Key, label: b.Label });
+                    if (b.HasCustomText && text) texts.push({ key: b.Key, label: b.Label, placeholder: b.Text });
                 });
             }
             if (!images.length && !texts.length) return [];
@@ -1075,10 +1035,8 @@
             return nodes;
         }
 
-        function togglePanelBadge(panel, key, on) {
-            var def = defOf(panel);
-            var b = def.badges.filter(function(x) { return x.key === key; })[0];
-            var keys = keysOfCheckbox(b);
+        function toggleOption(panel, index, on) {
+            var keys = optionsOf(panel)[index].SavedKeys;
             panel.EnabledBadges = panel.EnabledBadges.filter(function(k) { return keys.indexOf(k) < 0; });
             if (on) panel.EnabledBadges = panel.EnabledBadges.concat(keys);
         }
@@ -1100,8 +1058,8 @@
                 panel[name] = kind === 'int' ? parseInt(field.value, 10) : kind === 'float' ? parseFloat(field.value)
                     : kind === 'bool' ? field.value === 'true' : kind === 'check' ? field.checked : field.value;
                 redraw = kind === 'str' || kind === 'bool' || kind === 'check';
-            } else if (field.hasAttribute('data-badge')) {
-                togglePanelBadge(panel, field.getAttribute('data-badge'), field.checked);
+            } else if (field.hasAttribute('data-option')) {
+                toggleOption(panel, field.getAttribute('data-option'), field.checked);
             } else if (field.id === 'ColorKey') {
                 state.colorKey = field.value;
                 renderImageTab();
@@ -1371,11 +1329,13 @@
             Promise.all([
                 ApiClient.getPluginConfiguration(JellyTagConfig.pluginUniqueId),
                 getJson('Library/VirtualFolders'),
-                getJson('JellyTag/PanelDefaults')
+                getJson('JellyTag/PanelDefaults'),
+                getJson('JellyTag/Catalogue')
             ]).then(function(res) {
                 state.config = res[0];
                 state.libraries = res[1].map(function(f) { return { Id: f.ItemId, Name: f.Name }; });
                 state.defaults = res[2];
+                state.catalogue = res[3];
                 state.profileId = DEFAULT_PROFILE_ID;
                 state.dirty = false;
                 syncLibraryRows();

@@ -54,6 +54,15 @@ public partial class JellyTagController : ControllerBase
         ProfileImageConfig.SupportedImageTypes.ToDictionary(t => t, PanelDefaults.For);
 
     /// <summary>
+    /// The badge options of each category of fixed badges, with their badges, for the configuration page.
+    /// </summary>
+    [HttpGet("Catalogue")]
+    [Authorize(Policy = "RequiresElevation")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public IActionResult GetCatalogue() =>
+        Ok(BadgeCatalogue.OptionsByCategory());
+
+    /// <summary>
     /// Draws a profile that is not saved yet on the image an item shows on a tab of the configuration
     /// page, as the server would serve it. Nothing is saved or cached, and the profile applies whatever
     /// library the item is in. An image that would get no badges comes back unchanged.
