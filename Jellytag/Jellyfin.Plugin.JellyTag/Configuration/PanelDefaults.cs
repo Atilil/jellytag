@@ -22,24 +22,16 @@ public class PanelDefaults
         // A backdrop is wide like a thumb. A logo has no 3.x settings: it takes the poster ones.
         var wide = imageType is ImageType.Thumb or ImageType.Backdrop;
         var old = wide ? fresh.ThumbnailConfig : fresh.PosterConfig;
-        var panels = new Dictionary<BadgeCategory, BadgePanel>
-        {
-            [BadgeCategory.Resolution] = ConfigMigration.ToPanel(BadgeCategory.Resolution, old.ResolutionPanel),
-            [BadgeCategory.Hdr] = ConfigMigration.ToPanel(BadgeCategory.Hdr, old.HdrPanel),
-            [BadgeCategory.Codec] = ConfigMigration.ToPanel(BadgeCategory.Codec, old.CodecPanel),
-            [BadgeCategory.Audio] = ConfigMigration.ToPanel(BadgeCategory.Audio, old.AudioPanel),
-            [BadgeCategory.Language] = ConfigMigration.ToPanel(BadgeCategory.Language, old.LanguagePanel),
-            [BadgeCategory.Subtitle] = ConfigMigration.ToPanel(BadgeCategory.Subtitle, old.SubtitlePanel!),
-            [BadgeCategory.Runtime] = ConfigMigration.ToPanel(BadgeCategory.Runtime, old.RuntimePanel),
-            [BadgeCategory.Rating] = ConfigMigration.ToPanel(BadgeCategory.Rating, old.RatingPanel),
+        // EnsureSubtitlePanels above leaves no 3.x panel null.
+        var panels = ConfigMigration.PanelsOf(old)
+            .ToDictionary(p => p.Category, p => ConfigMigration.ToPanel(p.Category, p.Settings!));
 
-            // New in 4.0: a library name is text, the size of the other badges of this image type.
-            [BadgeCategory.Library] = new BadgePanel
-            {
-                Type = BadgeCategory.Library,
-                Style = BadgeStyle.Text,
-                SizePercent = old.ResolutionPanel.SizePercent
-            }
+        // New in 4.0: a library name is text, the size of the other badges of this image type.
+        panels[BadgeCategory.Library] = new BadgePanel
+        {
+            Type = BadgeCategory.Library,
+            Style = BadgeStyle.Text,
+            SizePercent = old.ResolutionPanel.SizePercent
         };
 
         // The zone that holds the resolution panel in a fresh installation, without its panels.

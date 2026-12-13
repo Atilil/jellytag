@@ -105,23 +105,26 @@ public static class ConfigMigration
         return image;
     }
 
-    // Same list and same stable sort as ImageOverlayService.GetOrderedPanels in 3.x, so that the
-    // panels of a position keep the order in which they were drawn.
+    /// <summary>
+    /// The 3.x panels of an image type with their category, in the order of
+    /// ImageOverlayService.GetOrderedPanels in 3.x: with its stable sort, the panels of a position
+    /// keep the order in which they were drawn.
+    /// </summary>
+    internal static List<(BadgeCategory Category, BadgePanelSettings? Settings)> PanelsOf(ImageTypeConfig old) =>
+    [
+        (BadgeCategory.Resolution, old.ResolutionPanel),
+        (BadgeCategory.Hdr, old.HdrPanel),
+        (BadgeCategory.Codec, old.CodecPanel),
+        (BadgeCategory.Audio, old.AudioPanel),
+        (BadgeCategory.Language, old.LanguagePanel),
+        (BadgeCategory.Subtitle, old.SubtitlePanel),
+        (BadgeCategory.Runtime, old.RuntimePanel),
+        (BadgeCategory.Rating, old.RatingPanel)
+    ];
+
     private static List<(BadgeCategory Category, BadgePanelSettings Settings)> OrderedEnabledPanels(ImageTypeConfig old)
     {
-        var panels = new List<(BadgeCategory Category, BadgePanelSettings? Settings)>
-        {
-            (BadgeCategory.Resolution, old.ResolutionPanel),
-            (BadgeCategory.Hdr, old.HdrPanel),
-            (BadgeCategory.Codec, old.CodecPanel),
-            (BadgeCategory.Audio, old.AudioPanel),
-            (BadgeCategory.Language, old.LanguagePanel),
-            (BadgeCategory.Subtitle, old.SubtitlePanel),
-            (BadgeCategory.Runtime, old.RuntimePanel),
-            (BadgeCategory.Rating, old.RatingPanel)
-        };
-
-        return panels
+        return PanelsOf(old)
             .Where(p => p.Settings is { Enabled: true })
             .Select(p => (p.Category, p.Settings!))
             .OrderBy(p => p.Item2.Order)
