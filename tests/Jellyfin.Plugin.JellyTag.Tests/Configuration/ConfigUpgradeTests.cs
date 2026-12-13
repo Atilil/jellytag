@@ -11,11 +11,11 @@ public class ConfigUpgradeTests
     {
         var config = new PluginConfiguration();
 
-        Assert.True(config.Upgrade());
+        Assert.True(config.Upgrade(userSettings: false));
         Assert.Equal(PluginConfiguration.CurrentConfigVersion, config.ConfigVersion);
         Assert.Equal(BadgeProfile.DefaultProfileId, Assert.Single(config.Profiles).Id);
 
-        Assert.False(config.Upgrade());
+        Assert.False(config.Upgrade(userSettings: false));
         Assert.Single(config.Profiles);
     }
 
@@ -25,7 +25,7 @@ public class ConfigUpgradeTests
         var config = new PluginConfiguration { ConfigVersion = PluginConfiguration.CurrentConfigVersion };
         config.ExcludedLibraryIds.Add("aaa");
 
-        Assert.False(config.Upgrade());
+        Assert.False(config.Upgrade(userSettings: false));
 
         // The 3.x fields are no longer read: the exclusion is not turned into an assignment.
         Assert.Empty(config.LibraryAssignments);
@@ -37,7 +37,7 @@ public class ConfigUpgradeTests
     public void SavedConfiguration_LoadsWithoutDuplicates()
     {
         var config = new PluginConfiguration();
-        config.Upgrade();
+        config.Upgrade(userSettings: false);
         var serializer = new XmlSerializer(typeof(PluginConfiguration));
 
         using var writer = new StringWriter();
@@ -48,7 +48,7 @@ public class ConfigUpgradeTests
         Assert.Equal(PluginConfiguration.CurrentConfigVersion, loaded.ConfigVersion);
         var profile = Assert.Single(loaded.Profiles);
         Assert.Equal(4, profile.Images.Count);
-        Assert.False(loaded.Upgrade());
+        Assert.False(loaded.Upgrade(userSettings: false));
     }
 
     // The export of the configuration page, imported back.
@@ -56,12 +56,12 @@ public class ConfigUpgradeTests
     public void Export_ImportsBackUnchanged()
     {
         var config = new PluginConfiguration();
-        config.Upgrade();
+        config.Upgrade(userSettings: false);
 
         var json = JsonSerializer.Serialize(config, SettingsJson.Export);
         var imported = JsonSerializer.Deserialize<PluginConfiguration>(json)!;
 
-        Assert.False(imported.Upgrade());
+        Assert.False(imported.Upgrade(userSettings: false));
         Assert.Equal(json, JsonSerializer.Serialize(imported, SettingsJson.Export));
     }
 
@@ -77,7 +77,7 @@ public class ConfigUpgradeTests
     public void ConvertedSettings_LeaveThe3xFieldsOut()
     {
         var config = new PluginConfiguration();
-        config.Upgrade();
+        config.Upgrade(userSettings: false);
 
         var xml = Xml(config);
         var json = JsonSerializer.Serialize(config, SettingsJson.Export);

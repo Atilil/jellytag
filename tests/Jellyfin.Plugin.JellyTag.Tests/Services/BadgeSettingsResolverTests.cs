@@ -11,7 +11,7 @@ public class BadgeSettingsResolverTests
     private static PluginConfiguration Config(params LibraryAssignment[] assignments)
     {
         var config = new PluginConfiguration();
-        config.Upgrade();
+        config.Upgrade(userSettings: false);
         config.Profiles.Add(Anime);
         config.LibraryAssignments.AddRange(assignments);
         return config;

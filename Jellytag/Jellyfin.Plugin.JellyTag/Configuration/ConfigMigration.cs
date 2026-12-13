@@ -13,7 +13,10 @@ public static class ConfigMigration
     /// <see cref="PluginConfiguration.MigrateFromLegacy"/> and <see cref="PluginConfiguration.EnsureSubtitlePanels"/>
     /// first: this method reads only the 3.x panels.
     /// </summary>
-    public static (List<BadgeProfile> Profiles, List<LibraryAssignment> Assignments) FromV3(PluginConfiguration config)
+    /// <param name="config">The 3.x settings.</param>
+    /// <param name="userSettings">False for the defaults of a fresh installation or a reset: those take
+    /// the 4.0 meaning of a setting, where a user's 3.x settings keep their 3.x result.</param>
+    public static (List<BadgeProfile> Profiles, List<LibraryAssignment> Assignments) FromV3(PluginConfiguration config, bool userSettings)
     {
         var primary = ToImage(ImageType.Primary, config.PosterConfig);
         var thumb = ToImage(ImageType.Thumb, config.ThumbnailConfig);
@@ -36,12 +39,29 @@ public static class ConfigMigration
                 Images = new List<ProfileImageConfig> { primary, thumb }
             }
         };
+        if (userSettings)
+        {
+            KeepAudioOnDefaultTrack(profiles);
+        }
+
         var assignments = config.ExcludedLibraryIds
             .Select(id => new LibraryAssignment { LibraryId = id, ProfileId = null })
             .ToList();
 
         ConfigNormalizer.Normalize(profiles, assignments);
         return (profiles, assignments);
+    }
+
+    // 3.x "Highest" on the audio panel took the best badge of the default track; 4.0 "Highest" takes
+    // the best of all tracks (#53), and the 3.x result is called "Default track only".
+    private static void KeepAudioOnDefaultTrack(List<BadgeProfile> profiles)
+    {
+        var audioPanels = profiles.SelectMany(p => p.Images).SelectMany(i => i.Zones).SelectMany(z => z.Lines)
+            .SelectMany(l => l.Panels).Where(p => p.Type == PanelType.Audio && p.ShowMode == BadgeDisplayMode.Highest);
+        foreach (var panel in audioPanels)
+        {
+            panel.ShowMode = BadgeDisplayMode.DefaultTrack;
+        }
     }
 
     private static ProfileImageConfig ToImage(ImageType type, ImageTypeConfig? old)

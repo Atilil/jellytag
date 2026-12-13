@@ -539,7 +539,7 @@ public partial class JellyTagController : ControllerBase
             return BadRequest("Plugin not loaded");
         }
 
-        plugin.UpdateConfiguration(new Configuration.PluginConfiguration());
+        plugin.UpdateConfiguration(Configuration.PluginConfiguration.CreateDefault());
         _cacheService.ClearCache();
         _qualityService.ClearBadgeCache();
         _overlayService.ReloadBadges();

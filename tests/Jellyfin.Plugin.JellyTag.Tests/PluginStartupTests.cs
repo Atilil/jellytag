@@ -31,6 +31,17 @@ public sealed class PluginStartupTests : IDisposable
         var saved = Load();
         Assert.Equal(PluginConfiguration.CurrentConfigVersion, saved.ConfigVersion);
         Assert.Equal(BadgeProfile.DefaultProfileId, Assert.Single(saved.Profiles).Id);
+        Assert.All(AudioPanels(saved), p => Assert.Equal(BadgeDisplayMode.Highest, p.ShowMode));
+    }
+
+    [Fact]
+    public void Settings3x_AudioHighest_BecomesDefaultTrack()
+    {
+        Save(new PluginConfiguration());
+
+        Start();
+
+        Assert.All(AudioPanels(Load()), p => Assert.Equal(BadgeDisplayMode.DefaultTrack, p.ShowMode));
     }
 
     [Fact]
@@ -55,7 +66,7 @@ public sealed class PluginStartupTests : IDisposable
     public void CurrentSettings_AreLeftAlone()
     {
         var current = new PluginConfiguration();
-        current.Upgrade();
+        current.Upgrade(userSettings: false);
         Save(current);
         File.AppendAllText(ConfigFile, "<!-- not rewritten -->");
 
@@ -79,6 +90,14 @@ public sealed class PluginStartupTests : IDisposable
         Assert.False(File.Exists(plugin.BackupFilePath));
         Assert.DoesNotContain(_logger.Messages, IsConversionLog);
         Assert.Equal(PluginConfiguration.CurrentConfigVersion, Load().ConfigVersion);
+    }
+
+    private static IEnumerable<BadgePanel> AudioPanels(PluginConfiguration config)
+    {
+        var panels = config.Profiles.SelectMany(p => p.Images).SelectMany(i => i.Zones)
+            .SelectMany(z => z.Lines).SelectMany(l => l.Panels).Where(p => p.Type == PanelType.Audio).ToList();
+        Assert.NotEmpty(panels);
+        return panels;
     }
 
     private void Save(PluginConfiguration config)

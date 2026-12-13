@@ -16,7 +16,7 @@ public class ConfigMigrationTests
     }
 
     private static ProfileImageConfig Migrated(PluginConfiguration config, ImageType type) =>
-        ConfigMigration.FromV3(config).Profiles.Single().Images.Single(i => i.ImageType == type);
+        ConfigMigration.FromV3(config, userSettings: true).Profiles.Single().Images.Single(i => i.ImageType == type);
 
     private static PanelType[][] Lines(BadgeZone zone) =>
         zone.Lines.Select(l => l.Panels.Select(p => p.Type).ToArray()).ToArray();
@@ -80,9 +80,44 @@ public class ConfigMigrationTests
     }
 
     [Fact]
+    public void RealExport_AudioHighest_KeepsTheDefaultTrack_OtherPanelsUnchanged()
+    {
+        var poster = Migrated(LoadFixture("config-3.3.json"), ImageType.Primary);
+        var panels = poster.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels).ToDictionary(p => p.Type);
+
+        Assert.Equal(BadgeDisplayMode.DefaultTrack, panels[PanelType.Audio].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, panels[PanelType.Resolution].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, panels[PanelType.Hdr].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, panels[PanelType.Codec].ShowMode);
+        Assert.Equal(BadgeDisplayMode.All, panels[PanelType.Rating].ShowMode);
+    }
+
+    [Fact]
+    public void AudioAll_StaysAll()
+    {
+        var config = new PluginConfiguration();
+        config.PosterConfig.AudioPanel.ShowMode = BadgeDisplayMode.All;
+
+        var audio = Migrated(config, ImageType.Primary).Zones
+            .SelectMany(z => z.Lines).SelectMany(l => l.Panels).Single(p => p.Type == PanelType.Audio);
+
+        Assert.Equal(BadgeDisplayMode.All, audio.ShowMode);
+    }
+
+    [Fact]
+    public void Defaults_KeepAudioHighest()
+    {
+        var (profiles, _) = ConfigMigration.FromV3(new PluginConfiguration(), userSettings: false);
+
+        var audio = profiles.Single().Images.SelectMany(i => i.Zones).SelectMany(z => z.Lines)
+            .SelectMany(l => l.Panels).Where(p => p.Type == PanelType.Audio);
+        Assert.All(audio, p => Assert.Equal(BadgeDisplayMode.Highest, p.ShowMode));
+    }
+
+    [Fact]
     public void RealExport_OnlyADefaultProfile_AndTheFourImageTypes()
     {
-        var (profiles, assignments) = ConfigMigration.FromV3(LoadFixture("config-3.3.json"));
+        var (profiles, assignments) = ConfigMigration.FromV3(LoadFixture("config-3.3.json"), userSettings: true);
 
         var profile = Assert.Single(profiles);
         Assert.Equal(BadgeProfile.DefaultProfileId, profile.Id);
@@ -100,7 +135,7 @@ public class ConfigMigrationTests
     {
         var config = new PluginConfiguration { ExcludedLibraryIds = new List<string> { "aaa", "bbb" } };
 
-        var (_, assignments) = ConfigMigration.FromV3(config);
+        var (_, assignments) = ConfigMigration.FromV3(config, userSettings: true);
 
         Assert.Equal(new[] { "aaa", "bbb" }, assignments.Select(a => a.LibraryId));
         Assert.All(assignments, a => Assert.Null(a.ProfileId));

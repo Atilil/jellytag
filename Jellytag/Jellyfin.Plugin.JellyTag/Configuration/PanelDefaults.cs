@@ -43,7 +43,7 @@ public class PanelDefaults
         };
 
         // The zone that holds the resolution panel in a fresh installation, without its panels.
-        var zone = ConfigMigration.FromV3(fresh).Profiles[0].Images
+        var zone = ConfigMigration.FromV3(fresh, userSettings: false).Profiles[0].Images
             .First(i => i.ImageType == (wide ? ImageType.Thumb : ImageType.Primary))
             .Zones[0];
         zone.Lines.Clear();

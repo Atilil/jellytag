@@ -20,6 +20,12 @@ public class PanelDefaultsTests
         Assert.Equal(size, defaults.Panels[PanelType.Library].SizePercent);
     }
 
+    [Fact]
+    public void AudioPanel_StartsOnHighest()
+    {
+        Assert.Equal(BadgeDisplayMode.Highest, PanelDefaults.For(ImageType.Primary).Panels[PanelType.Audio].ShowMode);
+    }
+
     // Panels that are off in a fresh installation still get their own defaults.
     [Fact]
     public void OptionalPanels_KeepTheirOwnDefaults()

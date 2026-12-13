@@ -279,17 +279,29 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool? ShowSubtitleIndicator { get; set; }
 
     /// <summary>
+    /// The settings of a fresh installation, in the current format.
+    /// </summary>
+    public static PluginConfiguration CreateDefault()
+    {
+        var config = new PluginConfiguration();
+        config.Upgrade(userSettings: false);
+        return config;
+    }
+
+    /// <summary>
     /// Brings settings of any earlier format to <see cref="CurrentConfigVersion"/>, then repairs them.
     /// </summary>
+    /// <param name="userSettings">False when these are the defaults rather than the user's own
+    /// settings (see <see cref="ConfigMigration.FromV3"/>).</param>
     /// <returns>True when the format changed, so the caller saves the result.</returns>
-    public bool Upgrade()
+    public bool Upgrade(bool userSettings)
     {
         var upgraded = false;
         if (ConfigVersion < 1)
         {
             MigrateFromLegacy();
             EnsureSubtitlePanels();
-            (Profiles, LibraryAssignments) = ConfigMigration.FromV3(this);
+            (Profiles, LibraryAssignments) = ConfigMigration.FromV3(this, userSettings);
             ConfigVersion = 1;
             upgraded = true;
         }

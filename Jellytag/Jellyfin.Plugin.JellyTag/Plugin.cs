@@ -73,7 +73,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// </remarks>
     public override void UpdateConfiguration(BasePluginConfiguration configuration)
     {
-        ((PluginConfiguration)configuration).Upgrade();
+        ((PluginConfiguration)configuration).Upgrade(userSettings: true);
         base.UpdateConfiguration(configuration);
     }
 
@@ -91,7 +91,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             BackUpConfiguration(config);
         }
 
-        if (config.Upgrade())
+        if (config.Upgrade(userSettings: hadSettings))
         {
             SaveConfiguration();
         }
