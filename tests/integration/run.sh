@@ -161,7 +161,7 @@ paths='
 def profile: .Profiles[] | select(.Id == "daeb47a3cbe444559dd2aa166fd7fcb1");
 def poster: profile | .Images[] | select(.ImageType == "Primary");
 def panel($type): poster | .Zones[].Lines[].Panels[] | select(.Type == $type);
-def zone($position; $panel): {Position: $position, Arrangement: "Columns", Lines: [{Panels: [$panel]}]};'
+def zone($position; $panel): {Position: $position, Direction: "Vertical", Lines: [{Panels: [$panel]}]};'
 settings() { api GET "/Plugins/$plugin/Configuration"; }
 config() { api POST "/Plugins/$plugin/Configuration" "$(settings | jq -c "$paths $1")"; }
 changed() { [[ $(served "$1") != "$2" ]] && echo true || echo false; }
@@ -245,15 +245,15 @@ api DELETE "/JellyTag/CustomBadge/library-$library"
 check "library: text again without the image" "$fallback" "$(served "$id")"
 config 'del(poster | .Zones[] | select(.Position == "BottomLeft"))'
 
-# --- Rows and side-by-side columns: both change the poster, the previous settings restore it
+# --- Horizontal, then vertical with two lines side by side: both change the poster, the previous settings restore it
 
 before=$(settings)
-config '(poster | .Zones[] | select(.Position == "TopLeft") | .Arrangement) = "Rows"'
-check "rows: poster drawn again" true "$(changed "$id" "${rendered[$title]}")"
-config '(poster | .Zones[] | select(.Position == "TopLeft")) |= (.Arrangement = "Columns" | .Lines = [{Panels: [.Lines[0].Panels[0]]}, {Panels: .Lines[0].Panels[1:]}])'
-check "columns: two columns side by side" true "$(changed "$id" "${rendered[$title]}")"
+config '(poster | .Zones[] | select(.Position == "TopLeft") | .Direction) = "Horizontal"'
+check "horizontal: poster drawn again" true "$(changed "$id" "${rendered[$title]}")"
+config '(poster | .Zones[] | select(.Position == "TopLeft")) |= (.Direction = "Vertical" | .Lines = [{Panels: [.Lines[0].Panels[0]]}, {Panels: .Lines[0].Panels[1:]}])'
+check "vertical: two lines side by side" true "$(changed "$id" "${rendered[$title]}")"
 api POST "/Plugins/$plugin/Configuration" "$before"
-check "columns: previous poster back" "${rendered[$title]}" "$(served "$id")"
+check "vertical: previous poster back" "${rendered[$title]}" "$(served "$id")"
 
 # --- Custom flag: an uploaded flag-eng replaces the English flag, deleting it restores the default
 

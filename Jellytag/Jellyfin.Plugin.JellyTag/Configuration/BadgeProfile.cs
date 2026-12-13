@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.JellyTag.Configuration;
@@ -19,9 +20,20 @@ public enum PanelType
 }
 
 /// <summary>
-/// How a zone places its lines: rows stacked away from the edge, or columns side by side.
+/// How a zone lays out its badges: side by side in lines stacked away from the edge, or one under the
+/// other in lines side by side.
 /// </summary>
-public enum ZoneArrangement
+/// <remarks>New values go at the end: the image cache fingerprint stores the numbers.</remarks>
+public enum ZoneDirection
+{
+    Horizontal,
+    Vertical
+}
+
+/// <summary>
+/// Name of <see cref="ZoneDirection"/> in the files of the 4.0.0 beta (config format 1).
+/// </summary>
+public enum LegacyZoneArrangement
 {
     Rows,
     Columns
@@ -71,7 +83,7 @@ public class ProfileImageConfig
 public class BadgeZone
 {
     public BadgePosition Position { get; set; } = BadgePosition.TopLeft;
-    public ZoneArrangement Arrangement { get; set; } = ZoneArrangement.Columns;
+    public ZoneDirection Direction { get; set; } = ZoneDirection.Vertical;
 
     // Percentages of the image width, like the size of the badges.
     public float MarginXPercent { get; set; } = 2.5f;
@@ -81,13 +93,25 @@ public class BadgeZone
     /// Space between two panels of a line and between two lines, in percent of the image width.
     /// A zone mixes panels of different sizes, so no badge width can serve as the unit.
     /// </summary>
-    public float GroupGapPercent { get; set; } = 1f;
+    public float PanelGapPercent { get; set; } = 1f;
 
     public List<ZoneLine> Lines { get; set; } = new();
+
+    // Names of Direction and PanelGapPercent in config format 1: read to convert a beta file or
+    // export (PluginConfiguration.Upgrade), never written: XmlSerializer follows ShouldSerialize<Name>,
+    // System.Text.Json (Jellyfin's API, the fingerprint) follows JsonIgnore.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LegacyZoneArrangement? Arrangement { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? GroupGapPercent { get; set; }
+
+    public bool ShouldSerializeArrangement() => false;
+    public bool ShouldSerializeGroupGapPercent() => false;
 }
 
 /// <summary>
-/// A row or a column of a zone, depending on <see cref="BadgeZone.Arrangement"/>.
+/// A row or a column of a zone, depending on <see cref="BadgeZone.Direction"/>.
 /// </summary>
 /// <remarks>
 /// A class instead of a nested list because XmlSerializer, which Jellyfin uses to save the

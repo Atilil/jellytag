@@ -77,6 +77,23 @@ public sealed class PluginStartupTests : IDisposable
         Assert.EndsWith("<!-- not rewritten -->", File.ReadAllText(ConfigFile), StringComparison.Ordinal);
     }
 
+    // The beta already converted the 3.x settings: config-3.x-backup.json would hold beta settings.
+    [Fact]
+    public void BetaSettings_AreRewrittenWithoutBackup()
+    {
+        Directory.CreateDirectory(_paths.PluginConfigurationsPath);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Configuration", "Fixtures", "config-4.0-beta.xml"), ConfigFile);
+
+        var plugin = Start();
+
+        Assert.False(File.Exists(plugin.BackupFilePath));
+        Assert.DoesNotContain(_logger.Messages, IsConversionLog);
+        var text = File.ReadAllText(ConfigFile);
+        Assert.DoesNotContain("<Arrangement>", text, StringComparison.Ordinal);
+        Assert.Contains("<Direction>Horizontal</Direction>", text, StringComparison.Ordinal);
+        Assert.Equal(PluginConfiguration.CurrentConfigVersion, Load().ConfigVersion);
+    }
+
     // Jellyfin replaces an unreadable file with the defaults: the settings are lost before the plugin
     // runs, and a backup of the defaults would claim otherwise.
     [Fact]

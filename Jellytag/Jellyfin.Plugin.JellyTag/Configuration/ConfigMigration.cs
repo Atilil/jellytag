@@ -4,10 +4,32 @@ namespace Jellyfin.Plugin.JellyTag.Configuration;
 
 /// <summary>
 /// Converts a 3.x configuration (one set of panels per image type, placement stored in each panel)
-/// to profiles and zones.
+/// to profiles and zones, and the zones of the 4.0.0 beta to their current names.
 /// </summary>
 public static class ConfigMigration
 {
+    /// <summary>
+    /// Moves the zone settings a 4.0.0 beta file stores under their old names to the current ones.
+    /// </summary>
+    public static void RenameBetaZoneSettings(IEnumerable<BadgeProfile> profiles)
+    {
+        foreach (var zone in profiles.SelectMany(p => p.Images).SelectMany(i => i.Zones))
+        {
+            if (zone.Arrangement is { } arrangement)
+            {
+                zone.Direction = arrangement == LegacyZoneArrangement.Rows ? ZoneDirection.Horizontal : ZoneDirection.Vertical;
+            }
+
+            if (zone.GroupGapPercent is { } gap)
+            {
+                zone.PanelGapPercent = gap;
+            }
+
+            zone.Arrangement = null;
+            zone.GroupGapPercent = null;
+        }
+    }
+
     /// <summary>
     /// Builds the profiles and library assignments of a 3.x configuration. Run
     /// <see cref="PluginConfiguration.MigrateFromLegacy"/> and <see cref="PluginConfiguration.EnsureSubtitlePanels"/>
@@ -110,17 +132,17 @@ public static class ConfigMigration
         var zone = new BadgeZone
         {
             Position = position,
-            Arrangement = first.Layout == BadgeLayout.Horizontal ? ZoneArrangement.Rows : ZoneArrangement.Columns,
+            Direction = first.Layout == BadgeLayout.Horizontal ? ZoneDirection.Horizontal : ZoneDirection.Vertical,
             MarginXPercent = first.MarginPercent,
             MarginYPercent = first.MarginPercent,
 
             // 3.x spaced the lines of a corner by the first panel's gap, in percent of the badge
             // height. A text badge is half as high as it is wide, and its width is SizePercent of
             // the image width, so this gives the same space in percent of the image width.
-            GroupGapPercent = first.GapPercent * first.SizePercent / 200f
+            PanelGapPercent = first.GapPercent * first.SizePercent / 200f
         };
 
-        if (zone.Arrangement == ZoneArrangement.Columns)
+        if (zone.Direction == ZoneDirection.Vertical)
         {
             // 3.x stacked the vertical panels of a corner one under the other: one column.
             zone.Lines.Add(new ZoneLine { Panels = panels.Select(p => ToPanel(p.Type, p.Settings)).ToList() });

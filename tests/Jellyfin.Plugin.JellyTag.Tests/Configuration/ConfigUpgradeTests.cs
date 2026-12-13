@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Xml.Serialization;
 using Jellyfin.Plugin.JellyTag.Configuration;
+using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.JellyTag.Tests.Configuration;
 
@@ -88,6 +89,79 @@ public class ConfigUpgradeTests
         Assert.DoesNotContain("<ThumbnailSameAsPoster>", xml);
         Assert.DoesNotContain("PosterConfig", json);
         Assert.DoesNotContain("Show4K", json);
+    }
+
+    private static string FixturePath(string name) =>
+        Path.Combine(AppContext.BaseDirectory, "Configuration", "Fixtures", name);
+
+    // The settings file of a 4.0.0 beta, as Jellyfin saved it.
+    [Fact]
+    public void BetaSettingsFile_KeepsDirectionAndPanelGap()
+    {
+        using var reader = File.OpenRead(FixturePath("config-4.0-beta.xml"));
+        var config = (PluginConfiguration)new XmlSerializer(typeof(PluginConfiguration)).Deserialize(reader)!;
+
+        Assert.True(config.Upgrade(userSettings: true));
+
+        var images = Assert.Single(config.Profiles).Images;
+        var poster = images.Single(i => i.ImageType == ImageType.Primary).Zones[0];
+        var thumb = images.Single(i => i.ImageType == ImageType.Thumb).Zones[0];
+        Assert.Equal(ZoneDirection.Horizontal, poster.Direction);
+        Assert.Equal(0.375f, poster.PanelGapPercent);
+        Assert.Equal(ZoneDirection.Vertical, thumb.Direction);
+        Assert.Equal(0.5f, thumb.PanelGapPercent);
+    }
+
+    // The export of a 4.0.0 beta, which wrote the direction as a number.
+    [Fact]
+    public void BetaExport_KeepsDirectionAndPanelGap()
+    {
+        var config = JsonSerializer.Deserialize<PluginConfiguration>(File.ReadAllText(FixturePath("config-4.0-beta.json")))!;
+
+        Assert.True(config.Upgrade(userSettings: true));
+
+        var images = Assert.Single(config.Profiles).Images;
+        var poster = images.Single(i => i.ImageType == ImageType.Primary).Zones[0];
+        var thumb = images.Single(i => i.ImageType == ImageType.Thumb).Zones[0];
+        Assert.Equal(ZoneDirection.Horizontal, poster.Direction);
+        Assert.Equal(0.75f, poster.PanelGapPercent);
+        Assert.Equal(ZoneDirection.Vertical, thumb.Direction);
+        Assert.Equal(0.5f, thumb.PanelGapPercent);
+    }
+
+    // A beta page left open across the upgrade posts its settings through Jellyfin's API, with names.
+    [Fact]
+    public void BetaSettingsFromThePage_KeepDirectionAndPanelGap()
+    {
+        var json = """{"ConfigVersion":1,"Profiles":[{"Id":"daeb47a3-cbe4-4455-9dd2-aa166fd7fcb1","Images":[{"ImageType":0,"Zones":[{"Position":0,"Arrangement":"Rows","GroupGapPercent":0.75,"Lines":[{"Panels":[{"Type":"Resolution"}]}]}]}]}]}""";
+        var options = new JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+        var config = JsonSerializer.Deserialize<PluginConfiguration>(json, options)!;
+
+        Assert.True(config.Upgrade(userSettings: true));
+
+        var zone = config.Profiles.Single().Images.Single(i => i.ImageType == ImageType.Primary).Zones.Single();
+        Assert.Equal(ZoneDirection.Horizontal, zone.Direction);
+        Assert.Equal(0.75f, zone.PanelGapPercent);
+    }
+
+    [Fact]
+    public void BetaSettings_AreSavedWithTheNewNames()
+    {
+        var config = JsonSerializer.Deserialize<PluginConfiguration>(File.ReadAllText(FixturePath("config-4.0-beta.json")))!;
+        config.Upgrade(userSettings: true);
+
+        var xml = Xml(config);
+        var json = JsonSerializer.Serialize(config, SettingsJson.Export);
+
+        Assert.Contains("<Direction>Horizontal</Direction>", xml);
+        Assert.Contains("<PanelGapPercent>0.75</PanelGapPercent>", xml);
+        foreach (var text in new[] { xml, json })
+        {
+            Assert.DoesNotContain("Arrangement", text);
+            Assert.DoesNotContain("GroupGapPercent", text);
+            Assert.DoesNotContain("Rows", text);
+            Assert.DoesNotContain("Columns", text);
+        }
     }
 
     // A file that is not converted yet keeps them: they are what the conversion reads.

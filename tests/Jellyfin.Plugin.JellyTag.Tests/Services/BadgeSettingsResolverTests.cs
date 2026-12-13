@@ -101,7 +101,7 @@ public class BadgeSettingsResolverTests
         var image = Config().Profiles[0].Images[0];
         var before = BadgeSettingsResolver.Fingerprint(image);
 
-        image.Zones[0].GroupGapPercent += 1;
+        image.Zones[0].PanelGapPercent += 1;
 
         Assert.NotEqual(before, BadgeSettingsResolver.Fingerprint(image));
     }

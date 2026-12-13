@@ -85,8 +85,9 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         var before = File.Exists(ConfigurationFilePath) ? File.ReadAllBytes(ConfigurationFilePath) : null;
         var config = Configuration;
         var hadSettings = before != null && before.AsSpan().SequenceEqual(File.ReadAllBytes(ConfigurationFilePath));
-        var converting = hadSettings && config.ConfigVersion < PluginConfiguration.CurrentConfigVersion;
-        if (converting)
+        // Only the 3.x format (0) is backed up and reported: the later steps only rename settings.
+        var from3x = hadSettings && config.ConfigVersion < 1;
+        if (from3x)
         {
             BackUpConfiguration(config);
         }
@@ -96,7 +97,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             SaveConfiguration();
         }
 
-        if (converting)
+        if (from3x)
         {
             _logger.LogInformation(
                 "Converted the JellyTag settings to format {Version}; the previous settings are in {Backup}",

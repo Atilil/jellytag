@@ -32,15 +32,15 @@ public class ConfigMigrationTests
             poster.Zones.Select(z => z.Position));
 
         var topLeft = poster.Zones[0];
-        Assert.Equal(ZoneArrangement.Rows, topLeft.Arrangement);
+        Assert.Equal(ZoneDirection.Horizontal, topLeft.Direction);
         Assert.Equal(
             new[] { new[] { PanelType.Resolution }, new[] { PanelType.Hdr }, new[] { PanelType.Codec }, new[] { PanelType.Audio } },
             Lines(topLeft));
         Assert.Equal(0.5f, topLeft.MarginXPercent);
         Assert.Equal(0.5f, topLeft.MarginYPercent);
-        Assert.Equal(0f, topLeft.GroupGapPercent);
+        Assert.Equal(0f, topLeft.PanelGapPercent);
 
-        Assert.Equal(ZoneArrangement.Columns, poster.Zones[1].Arrangement);
+        Assert.Equal(ZoneDirection.Vertical, poster.Zones[1].Direction);
         Assert.Equal(new[] { new[] { PanelType.Runtime } }, Lines(poster.Zones[1]));
     }
 
@@ -76,7 +76,7 @@ public class ConfigMigrationTests
         Assert.DoesNotContain(
             thumb.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels),
             p => p.Type is PanelType.Audio or PanelType.Language or PanelType.Subtitle);
-        Assert.Equal(ZoneArrangement.Columns, thumb.Zones[2].Arrangement);
+        Assert.Equal(ZoneDirection.Vertical, thumb.Zones[2].Direction);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class ConfigMigrationTests
 
         var zone = Migrated(config, ImageType.Primary).Zones.Single();
 
-        Assert.Equal(ZoneArrangement.Rows, zone.Arrangement);
+        Assert.Equal(ZoneDirection.Horizontal, zone.Direction);
         Assert.Equal(
             new[]
             {
@@ -192,7 +192,7 @@ public class ConfigMigrationTests
 
         var zone = Assert.Single(poster.Zones);
         Assert.Equal(BadgePosition.TopLeft, zone.Position);
-        Assert.Equal(ZoneArrangement.Columns, zone.Arrangement);
+        Assert.Equal(ZoneDirection.Vertical, zone.Direction);
         Assert.Equal(
             new[] { PanelType.Resolution, PanelType.Hdr, PanelType.Codec, PanelType.Audio, PanelType.Language, PanelType.Subtitle },
             Lines(zone).Single());

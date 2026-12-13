@@ -43,7 +43,7 @@ public class PanelDefaultsTests
     {
         var zone = PanelDefaults.For(ImageType.Thumb).Zone;
 
-        Assert.Equal(ZoneArrangement.Columns, zone.Arrangement);
+        Assert.Equal(ZoneDirection.Vertical, zone.Direction);
         Assert.Equal(2.5f, zone.MarginXPercent);
         Assert.Empty(zone.Lines);
     }

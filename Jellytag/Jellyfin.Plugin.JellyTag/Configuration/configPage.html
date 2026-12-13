@@ -107,16 +107,16 @@
             .zone-gear { background: none; border: none; color: inherit; cursor: pointer; font-size: 1.2em; padding: 0 .2em; }
             .zone-gear.active, .zone-gear:not(:disabled):hover { color: #00a4dc; }
             .zone-lines { display: flex; gap: .3em; }
-            .zone-lines.rows { flex-direction: column; }
-            .zone-lines.columns { flex-direction: row; align-items: flex-start; }
+            .zone-lines.horizontal { flex-direction: column; }
+            .zone-lines.vertical { flex-direction: row; align-items: flex-start; }
             .zone-line { display: flex; flex-wrap: wrap; gap: .3em; }
-            .zone-lines.columns .zone-line { flex-direction: column; }
+            .zone-lines.vertical .zone-line { flex-direction: column; }
             .panel-chip { min-width: 4.2em; box-sizing: border-box; background: rgba(0,164,220,.25); border: 1px solid transparent; border-radius: 1em; cursor: grab; font-size: .85em; padding: .2em .7em; text-align: center; user-select: none; }
             .panel-chip.dragged { opacity: .4; }
             .panel-chip.insert-before { box-shadow: -3px 0 0 #00a4dc; }
             .panel-chip.insert-after { box-shadow: 3px 0 0 #00a4dc; }
-            .zone-lines.columns .panel-chip.insert-before { box-shadow: 0 -3px 0 #00a4dc; }
-            .zone-lines.columns .panel-chip.insert-after { box-shadow: 0 3px 0 #00a4dc; }
+            .zone-lines.vertical .panel-chip.insert-before { box-shadow: 0 -3px 0 #00a4dc; }
+            .zone-lines.vertical .panel-chip.insert-after { box-shadow: 0 3px 0 #00a4dc; }
             .panel-chip.selected { background: rgba(0,164,220,.55); border-color: #00a4dc; }
             .zone-add { margin-top: auto; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: .3em; color: inherit; font-size: .85em; padding: .25em; }
             .zone-add option { background: #1c1c1e; }
@@ -667,8 +667,8 @@
         function panelModified(panel) { return JSON.stringify(panel) !== JSON.stringify(tabDefaults().Panels[panel.Type]); }
         function zoneModified(zone) {
             var d = tabDefaults().Zone;
-            return zone.Arrangement !== d.Arrangement || zone.MarginXPercent !== d.MarginXPercent
-                || zone.MarginYPercent !== d.MarginYPercent || zone.GroupGapPercent !== d.GroupGapPercent;
+            return zone.Direction !== d.Direction || zone.MarginXPercent !== d.MarginXPercent
+                || zone.MarginYPercent !== d.MarginYPercent || zone.PanelGapPercent !== d.PanelGapPercent;
         }
         function confirmLoss(at, action) {
             var label = PANEL_TYPE_LABELS[at.line.Panels[at.index].Type];
@@ -770,14 +770,14 @@
         // The way badges go from the edge of the zone, as the renderer places them.
         function directionArrow(zone) {
             var p = zone.Position;
-            if (zone.Arrangement !== 'Rows') return p.indexOf('Bottom') === 0 ? '\u2191' : isMiddle(p) ? '\u2195' : '\u2193';
+            if (zone.Direction !== 'Horizontal') return p.indexOf('Bottom') === 0 ? '\u2191' : isMiddle(p) ? '\u2195' : '\u2193';
             if (isCentered(p)) return '\u2194';
             return p.indexOf('Right') > 0 ? '\u2190' : '\u2192';
         }
 
         // Arrows follow the screen: in rows, left/right stay in the line; in columns, up/down do.
         function panelActions(at, type) {
-            var rows = at.zone.Arrangement === 'Rows';
+            var rows = at.zone.Direction === 'Horizontal';
             var horizontal = rows ? 'move-inline' : 'move-across', vertical = rows ? 'move-across' : 'move-inline';
             function arrow(text, title, action, delta) {
                 var enabled = action === 'move-inline' ? canMoveInLine(at, delta) : canMoveAcross(at, delta);
@@ -803,10 +803,10 @@
                 var head = el('div', { class: 'zone-head' }, [
                     el('button', { type: 'button', class: 'zone-gear' + (editing.kind === 'zone' && editing.position === position ? ' active' : ''),
                         title: zone ? 'Zone settings' : 'Add a panel first', disabled: !zone, 'data-action': 'edit-zone', 'data-position': position, text: '⚙' }),
-                    el('span', { class: 'zone-title' }, [POSITION_LABELS[position], zone ? el('span', { class: 'zone-direction', title: zone.Arrangement === 'Rows' ? 'Horizontal' : 'Vertical', text: directionArrow(zone) }) : null]),
+                    el('span', { class: 'zone-title' }, [POSITION_LABELS[position], zone ? el('span', { class: 'zone-direction', title: zone.Direction, text: directionArrow(zone) }) : null]),
                     holdsSelected ? panelActions(selected, editing.type) : null
                 ]);
-                var lines = zone ? el('div', { class: 'zone-lines ' + (zone.Arrangement === 'Rows' ? 'rows' : 'columns') }, zone.Lines.map(function(line) {
+                var lines = zone ? el('div', { class: 'zone-lines ' + zone.Direction.toLowerCase() }, zone.Lines.map(function(line) {
                     return el('div', { class: 'zone-line' }, line.Panels.map(function(p) {
                         var isSelected = editing.kind === 'panel' && editing.type === p.Type;
                         // A div: Firefox does not start a drag from a button.
@@ -833,23 +833,23 @@
                 if (!zone) return null;
                 return el('div', { class: 'jellytag-editor' }, [
                     el('h4', { text: POSITION_LABELS[zone.Position] + ' zone' }),
-                    selectField('ZoneArrangement', 'Badge direction', [
-                        { v: 'Rows', l: 'Horizontal: badges side by side, lines stacked', selected: zone.Arrangement === 'Rows' },
-                        { v: 'Columns', l: 'Vertical: badges one under the other, lines side by side', selected: zone.Arrangement !== 'Rows' }
+                    selectField('ZoneDirection', 'Badge direction', [
+                        { v: 'Horizontal', l: 'Horizontal: badges side by side, lines stacked', selected: zone.Direction === 'Horizontal' },
+                        { v: 'Vertical', l: 'Vertical: badges one under the other, lines side by side', selected: zone.Direction !== 'Horizontal' }
                     ]),
                     el('div', { class: 'jellytag-row three' }, [
                         isCentered(zone.Position) ? el('div', { class: 'fieldDescription', text: 'A centered zone has no side margin.' })
                             : numberField('ZoneMarginX', 'Side margin (% image width)', 0, 20, 0.5, zone.MarginXPercent),
                         isMiddle(zone.Position) ? el('div', { class: 'fieldDescription', text: 'A middle zone has no top or bottom margin.' })
                             : numberField('ZoneMarginY', 'Top/bottom margin (% image width)', 0, 20, 0.5, zone.MarginYPercent),
-                        numberField('ZoneGroupGap', 'Gap between panels (% image width)', 0, 20, 0.25, zone.GroupGapPercent)
+                        numberField('ZonePanelGap', 'Gap between panels (% image width)', 0, 20, 0.25, zone.PanelGapPercent)
                     ])
                 ]);
             }
 
             var at = locate(img, editing.type);
             if (!at) return null;
-            var rows = at.zone.Arrangement === 'Rows';
+            var rows = at.zone.Direction === 'Horizontal';
             return el('div', { class: 'jellytag-editor' }, [
                 el('h4', { text: PANEL_TYPE_LABELS[editing.type] + ' — ' + POSITION_LABELS[at.zone.Position] + ', ' + (rows ? 'row ' : 'column ') + (at.lineIndex + 1) }),
                 el('div', { id: 'PanelSettings' }, renderPanelSettings(at.line.Panels[at.index]))
@@ -1236,7 +1236,7 @@
         });
 
         // ===== Events =====
-        var ZONE_FIELDS = { ZoneArrangement: 'Arrangement', ZoneMarginX: 'MarginXPercent', ZoneMarginY: 'MarginYPercent', ZoneGroupGap: 'GroupGapPercent' };
+        var ZONE_FIELDS = { ZoneDirection: 'Direction', ZoneMarginX: 'MarginXPercent', ZoneMarginY: 'MarginYPercent', ZonePanelGap: 'PanelGapPercent' };
         var configForm = document.querySelector('#JellyTagConfigForm');
         var saveError = document.querySelector('#SaveError');
 
@@ -1291,8 +1291,8 @@
                 imageOf(p, state.tab).SizeReduction = parseInt(field.value, 10);
             } else if (ZONE_FIELDS[field.id] && state.editing && state.editing.kind === 'zone') {
                 var zone = zoneAt(currentImage(), state.editing.position);
-                zone[ZONE_FIELDS[field.id]] = field.id === 'ZoneArrangement' ? field.value : parseFloat(field.value);
-                if (field.id === 'ZoneArrangement') renderImageTab();
+                zone[ZONE_FIELDS[field.id]] = field.id === 'ZoneDirection' ? field.value : parseFloat(field.value);
+                if (field.id === 'ZoneDirection') renderImageTab();
             } else {
                 return;
             }
@@ -1312,7 +1312,7 @@
             var chip = e.target.closest('.panel-chip');
             if (!chip || chip.getAttribute('data-type') === dragged) return null;
             var rect = chip.getBoundingClientRect();
-            var vertical = !!chip.closest('.zone-lines.columns');
+            var vertical = !!chip.closest('.zone-lines.vertical');
             var after = vertical ? e.clientY > rect.top + rect.height / 2 : e.clientX > rect.left + rect.width / 2;
             return { node: chip, target: { anchor: chip.getAttribute('data-type'), after: after } };
         }

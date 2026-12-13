@@ -214,9 +214,10 @@ public class PluginConfiguration : BasePluginConfiguration
     }
 
     /// <summary>
-    /// Format of the saved settings. 0 is every format before 4.0, where the placement lived in each panel.
+    /// Format of the saved settings. 0 is every format before 4.0, where the placement lived in each panel;
+    /// 1 is the 4.0.0 beta, with the zone settings named Arrangement and GroupGapPercent.
     /// </summary>
-    public const int CurrentConfigVersion = 1;
+    public const int CurrentConfigVersion = 2;
 
     public int ConfigVersion { get; set; }
 
@@ -303,6 +304,13 @@ public class PluginConfiguration : BasePluginConfiguration
             EnsureSubtitlePanels();
             (Profiles, LibraryAssignments) = ConfigMigration.FromV3(this, userSettings);
             ConfigVersion = 1;
+            upgraded = true;
+        }
+
+        if (ConfigVersion < 2)
+        {
+            ConfigMigration.RenameBetaZoneSettings(Profiles);
+            ConfigVersion = 2;
             upgraded = true;
         }
 

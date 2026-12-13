@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <ConfigVersion>1</ConfigVersion>
+  <Profiles>
+    <BadgeProfile>
+      <Id>daeb47a3-cbe4-4455-9dd2-aa166fd7fcb1</Id>
+      <Name>Default</Name>
+      <ShowOnEpisodes>true</ShowOnEpisodes>
+      <Images>
+        <ProfileImageConfig>
+          <ImageType>Primary</ImageType>
+          <Enabled>true</Enabled>
+          <SameAs xsi:nil="true" />
+          <SizeReduction>0</SizeReduction>
+          <Zones>
+            <BadgeZone>
+              <Position>TopLeft</Position>
+              <Arrangement>Rows</Arrangement>
+              <MarginXPercent>2</MarginXPercent>
+              <MarginYPercent>2</MarginYPercent>
+              <GroupGapPercent>0.375</GroupGapPercent>
+              <Lines>
+                <ZoneLine>
+                  <Panels>
+                    <BadgePanel>
+                      <Type>Resolution</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>15</SizePercent>
+                      <GapPercent>2.5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>4k</string>
+                        <string>1080p</string>
+                        <string>720p</string>
+                        <string>sd</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Hdr</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>15</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>hdr10</string>
+                        <string>hdr10plus</string>
+                        <string>dv</string>
+                        <string>hlg</string>
+                        <string>3d</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Codec</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>15</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>h264</string>
+                        <string>hevc</string>
+                        <string>av1</string>
+                        <string>vp9</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Audio</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>15</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>atmos</string>
+                        <string>dtsx</string>
+                        <string>truehd</string>
+                        <string>dtshdma</string>
+                        <string>7.1</string>
+                        <string>5.1</string>
+                        <string>stereo</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Language</Type>
+                      <ShowMode>All</ShowMode>
+                      <SizePercent>15</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges />
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Subtitle</Type>
+                      <ShowMode>All</ShowMode>
+                      <SizePercent>15</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Text</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>255</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>10</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges />
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                  </Panels>
+                </ZoneLine>
+              </Lines>
+            </BadgeZone>
+          </Zones>
+        </ProfileImageConfig>
+        <ProfileImageConfig>
+          <ImageType>Thumb</ImageType>
+          <Enabled>true</Enabled>
+          <SameAs>Primary</SameAs>
+          <SizeReduction>5</SizeReduction>
+          <Zones>
+            <BadgeZone>
+              <Position>TopLeft</Position>
+              <Arrangement>Columns</Arrangement>
+              <MarginXPercent>2.5</MarginXPercent>
+              <MarginYPercent>2.5</MarginYPercent>
+              <GroupGapPercent>0.5</GroupGapPercent>
+              <Lines>
+                <ZoneLine>
+                  <Panels>
+                    <BadgePanel>
+                      <Type>Resolution</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>10</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>4k</string>
+                        <string>1080p</string>
+                        <string>720p</string>
+                        <string>sd</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Hdr</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>10</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>hdr10</string>
+                        <string>hdr10plus</string>
+                        <string>dv</string>
+                        <string>hlg</string>
+                        <string>3d</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Audio</Type>
+                      <ShowMode>Highest</ShowMode>
+                      <SizePercent>10</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges>
+                        <string>atmos</string>
+                        <string>dtsx</string>
+                        <string>truehd</string>
+                        <string>dtshdma</string>
+                        <string>7.1</string>
+                        <string>5.1</string>
+                        <string>stereo</string>
+                      </EnabledBadges>
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Language</Type>
+                      <ShowMode>All</ShowMode>
+                      <SizePercent>10</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Image</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>180</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>25</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges />
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                    <BadgePanel>
+                      <Type>Subtitle</Type>
+                      <ShowMode>All</ShowMode>
+                      <SizePercent>10</SizePercent>
+                      <GapPercent>5</GapPercent>
+                      <Style>Text</Style>
+                      <TextBgColor>#000000</TextBgColor>
+                      <TextBgOpacity>255</TextBgOpacity>
+                      <TextColor>#FFFFFF</TextColor>
+                      <TextCornerRadius>1</TextCornerRadius>
+                      <BadgeTypeOverrides />
+                      <EnabledBadges />
+                      <LanguageFilter>All</LanguageFilter>
+                      <LanguageCodes />
+                      <HideUndefinedLanguage>true</HideUndefinedLanguage>
+                      <SubtitlesWithoutAudioOnly>true</SubtitlesWithoutAudioOnly>
+                      <SubtitleLabel>Code</SubtitleLabel>
+                    </BadgePanel>
+                  </Panels>
+                </ZoneLine>
+              </Lines>
+            </BadgeZone>
+          </Zones>
+        </ProfileImageConfig>
+        <ProfileImageConfig>
+          <ImageType>Backdrop</ImageType>
+          <Enabled>false</Enabled>
+          <SameAs xsi:nil="true" />
+          <SizeReduction>0</SizeReduction>
+          <Zones />
+        </ProfileImageConfig>
+        <ProfileImageConfig>
+          <ImageType>Logo</ImageType>
+          <Enabled>false</Enabled>
+          <SameAs xsi:nil="true" />
+          <SizeReduction>0</SizeReduction>
+          <Zones />
+        </ProfileImageConfig>
+      </Images>
+    </BadgeProfile>
+  </Profiles>
+  <LibraryAssignments />
+  <Enabled>true</Enabled>
+  <CustomBadgeTexts />
+  <CacheDurationHours>24</CacheDurationHours>
+  <JpegQuality>90</JpegQuality>
+  <OutputFormat>Jpeg</OutputFormat>
+  <WebPQuality>90</WebPQuality>
+  <Show4K xsi:nil="true" />
+  <Show1080p xsi:nil="true" />
+  <Show720p xsi:nil="true" />
+  <ShowSD xsi:nil="true" />
+  <ShowHdr10 xsi:nil="true" />
+  <ShowHdr10Plus xsi:nil="true" />
+  <ShowDolbyVision xsi:nil="true" />
+  <ShowHlg xsi:nil="true" />
+  <ShowGenericHdr xsi:nil="true" />
+  <ShowH264 xsi:nil="true" />
+  <ShowHevc xsi:nil="true" />
+  <ShowAv1 xsi:nil="true" />
+  <ShowVp9 xsi:nil="true" />
+  <Show3D xsi:nil="true" />
+  <ShowDolbyAtmos xsi:nil="true" />
+  <ShowDtsX xsi:nil="true" />
+  <ShowTrueHD xsi:nil="true" />
+  <ShowDtsHdMa xsi:nil="true" />
+  <ShowChannelBadge xsi:nil="true" />
+  <LanguageBadgeMode xsi:nil="true" />
+  <ShowSubtitleIndicator xsi:nil="true" />
+</PluginConfiguration>
