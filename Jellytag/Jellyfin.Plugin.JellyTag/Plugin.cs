@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using Jellyfin.Plugin.JellyTag.Configuration;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
@@ -69,12 +68,6 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// </summary>
     public string BadgeFolderPath { get; }
 
-    /// <summary>
-    /// Gets the file holding the settings as they were before the 4.0 format, written once before
-    /// they are converted. It can be imported back into JellyTag 3.x after a downgrade.
-    /// </summary>
-    public string BackupFilePath => Path.Combine(BadgeFolderPath, "config-3.x-backup.json");
-
     /// <inheritdoc />
     /// <remarks>
     /// Every write goes through here: the configuration page, the import and the reset. All of them
@@ -86,6 +79,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         base.UpdateConfiguration(configuration);
     }
 
+    /// <summary>
+    /// Gets the first backup of the settings taken before the 4.0 format, the one the release notes
+    /// point to. Later conversions write time-stamped backups next to it.
+    /// </summary>
+    public string BackupFilePath => Path.Combine(BadgeFolderPath, ConfigBackup.FileName);
+
     private void UpgradeSavedConfiguration()
     {
         // When the file is missing or unreadable, reading Configuration makes Jellyfin save the
@@ -96,9 +95,10 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         var hadSettings = before != null && before.AsSpan().SequenceEqual(File.ReadAllBytes(ConfigurationFilePath));
         // Only the 3.x format (0) is backed up and reported: the later steps only rename settings.
         var from3x = hadSettings && config.ConfigVersion < 1;
+        string? backup = null;
         if (from3x)
         {
-            BackUpConfiguration(config);
+            backup = BackUpConfiguration(config);
         }
 
         if (config.Upgrade(userSettings: hadSettings))
@@ -108,31 +108,30 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
         if (from3x)
         {
-            _logger.LogInformation(
-                "Converted the JellyTag settings to format {Version}; the previous settings are in {Backup}",
-                PluginConfiguration.CurrentConfigVersion,
-                BackupFilePath);
+            if (backup is null)
+            {
+                _logger.LogInformation("Converted the JellyTag settings to format {Version}", PluginConfiguration.CurrentConfigVersion);
+            }
+            else
+            {
+                _logger.LogInformation(
+                    "Converted the JellyTag settings to format {Version}; the previous settings are in {Backup}",
+                    PluginConfiguration.CurrentConfigVersion,
+                    backup);
+            }
         }
     }
 
-    private void BackUpConfiguration(PluginConfiguration config)
+    private string? BackUpConfiguration(PluginConfiguration config)
     {
         try
         {
-            // An existing backup holds the oldest settings: a second conversion must not replace it.
-            if (File.Exists(BackupFilePath))
-            {
-                return;
-            }
-
-            Directory.CreateDirectory(BadgeFolderPath);
-
-            // Same format as the export of the configuration page, so that the import reads it.
-            File.WriteAllBytes(BackupFilePath, JsonSerializer.SerializeToUtf8Bytes(config, new JsonSerializerOptions { WriteIndented = true }));
+            return ConfigBackup.Write(BadgeFolderPath, config, DateTime.Now);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to back up the JellyTag settings to {Path}", BackupFilePath);
+            _logger.LogWarning(ex, "Failed to back up the JellyTag settings to {Folder}", BadgeFolderPath);
+            return null;
         }
     }
 
