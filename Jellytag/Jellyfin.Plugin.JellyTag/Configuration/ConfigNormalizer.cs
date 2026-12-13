@@ -89,7 +89,7 @@ public static class ConfigNormalizer
             }
         }
 
-        var seen = new HashSet<PanelType>();
+        var seen = new HashSet<BadgeCategory>();
         foreach (var zone in merged)
         {
             foreach (var line in zone.Lines.Where(l => l != null))

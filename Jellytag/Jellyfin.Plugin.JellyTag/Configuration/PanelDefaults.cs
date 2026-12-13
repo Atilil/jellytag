@@ -8,7 +8,7 @@ namespace Jellyfin.Plugin.JellyTag.Configuration;
 public class PanelDefaults
 {
     public BadgeZone Zone { get; set; } = new();
-    public Dictionary<PanelType, BadgePanel> Panels { get; set; } = new();
+    public Dictionary<BadgeCategory, BadgePanel> Panels { get; set; } = new();
 
     /// <summary>
     /// The defaults of a fresh installation, converted like any 3.x configuration so that they have a
@@ -22,21 +22,21 @@ public class PanelDefaults
         // A backdrop is wide like a thumb. A logo has no 3.x settings: it takes the poster ones.
         var wide = imageType is ImageType.Thumb or ImageType.Backdrop;
         var old = wide ? fresh.ThumbnailConfig : fresh.PosterConfig;
-        var panels = new Dictionary<PanelType, BadgePanel>
+        var panels = new Dictionary<BadgeCategory, BadgePanel>
         {
-            [PanelType.Resolution] = ConfigMigration.ToPanel(PanelType.Resolution, old.ResolutionPanel),
-            [PanelType.Hdr] = ConfigMigration.ToPanel(PanelType.Hdr, old.HdrPanel),
-            [PanelType.Codec] = ConfigMigration.ToPanel(PanelType.Codec, old.CodecPanel),
-            [PanelType.Audio] = ConfigMigration.ToPanel(PanelType.Audio, old.AudioPanel),
-            [PanelType.Language] = ConfigMigration.ToPanel(PanelType.Language, old.LanguagePanel),
-            [PanelType.Subtitle] = ConfigMigration.ToPanel(PanelType.Subtitle, old.SubtitlePanel!),
-            [PanelType.Runtime] = ConfigMigration.ToPanel(PanelType.Runtime, old.RuntimePanel),
-            [PanelType.Rating] = ConfigMigration.ToPanel(PanelType.Rating, old.RatingPanel),
+            [BadgeCategory.Resolution] = ConfigMigration.ToPanel(BadgeCategory.Resolution, old.ResolutionPanel),
+            [BadgeCategory.Hdr] = ConfigMigration.ToPanel(BadgeCategory.Hdr, old.HdrPanel),
+            [BadgeCategory.Codec] = ConfigMigration.ToPanel(BadgeCategory.Codec, old.CodecPanel),
+            [BadgeCategory.Audio] = ConfigMigration.ToPanel(BadgeCategory.Audio, old.AudioPanel),
+            [BadgeCategory.Language] = ConfigMigration.ToPanel(BadgeCategory.Language, old.LanguagePanel),
+            [BadgeCategory.Subtitle] = ConfigMigration.ToPanel(BadgeCategory.Subtitle, old.SubtitlePanel!),
+            [BadgeCategory.Runtime] = ConfigMigration.ToPanel(BadgeCategory.Runtime, old.RuntimePanel),
+            [BadgeCategory.Rating] = ConfigMigration.ToPanel(BadgeCategory.Rating, old.RatingPanel),
 
             // New in 4.0: a library name is text, the size of the other badges of this image type.
-            [PanelType.Library] = new BadgePanel
+            [BadgeCategory.Library] = new BadgePanel
             {
-                Type = PanelType.Library,
+                Type = BadgeCategory.Library,
                 Style = BadgeStyle.Text,
                 SizePercent = old.ResolutionPanel.SizePercent
             }

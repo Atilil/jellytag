@@ -112,7 +112,7 @@ public sealed class PluginStartupTests : IDisposable
     private static IEnumerable<BadgePanel> AudioPanels(PluginConfiguration config)
     {
         var panels = config.Profiles.SelectMany(p => p.Images).SelectMany(i => i.Zones)
-            .SelectMany(z => z.Lines).SelectMany(l => l.Panels).Where(p => p.Type == PanelType.Audio).ToList();
+            .SelectMany(z => z.Lines).SelectMany(l => l.Panels).Where(p => p.Type == BadgeCategory.Audio).ToList();
         Assert.NotEmpty(panels);
         return panels;
     }

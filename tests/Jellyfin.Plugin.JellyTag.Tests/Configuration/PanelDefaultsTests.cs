@@ -14,16 +14,16 @@ public class PanelDefaultsTests
     {
         var defaults = PanelDefaults.For(imageType);
 
-        Assert.Equal(Enum.GetValues<PanelType>().Order(), defaults.Panels.Keys.Order());
+        Assert.Equal(Enum.GetValues<BadgeCategory>().Order(), defaults.Panels.Keys.Order());
         Assert.All(defaults.Panels, p => Assert.Equal(p.Key, p.Value.Type));
-        Assert.Equal(size, defaults.Panels[PanelType.Resolution].SizePercent);
-        Assert.Equal(size, defaults.Panels[PanelType.Library].SizePercent);
+        Assert.Equal(size, defaults.Panels[BadgeCategory.Resolution].SizePercent);
+        Assert.Equal(size, defaults.Panels[BadgeCategory.Library].SizePercent);
     }
 
     [Fact]
     public void AudioPanel_StartsOnHighest()
     {
-        Assert.Equal(BadgeDisplayMode.Highest, PanelDefaults.For(ImageType.Primary).Panels[PanelType.Audio].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, PanelDefaults.For(ImageType.Primary).Panels[BadgeCategory.Audio].ShowMode);
     }
 
     // Panels that are off in a fresh installation still get their own defaults.
@@ -32,10 +32,10 @@ public class PanelDefaultsTests
     {
         var panels = PanelDefaults.For(ImageType.Primary).Panels;
 
-        Assert.Equal(BadgeStyle.Text, panels[PanelType.Runtime].Style);
-        Assert.Equal(new[] { "runtime" }, panels[PanelType.Runtime].EnabledBadges);
-        Assert.Equal(BadgeDisplayMode.All, panels[PanelType.Rating].ShowMode);
-        Assert.Equal(BadgeStyle.Text, panels[PanelType.Library].Style);
+        Assert.Equal(BadgeStyle.Text, panels[BadgeCategory.Runtime].Style);
+        Assert.Equal(new[] { "runtime" }, panels[BadgeCategory.Runtime].EnabledBadges);
+        Assert.Equal(BadgeDisplayMode.All, panels[BadgeCategory.Rating].ShowMode);
+        Assert.Equal(BadgeStyle.Text, panels[BadgeCategory.Library].Style);
     }
 
     [Fact]

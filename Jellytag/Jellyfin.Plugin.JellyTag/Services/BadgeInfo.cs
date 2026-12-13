@@ -1,60 +1,6 @@
+using Jellyfin.Plugin.JellyTag.Configuration;
+
 namespace Jellyfin.Plugin.JellyTag.Services;
-
-/// <summary>
-/// Badge category types.
-/// </summary>
-public enum BadgeCategory
-{
-    /// <summary>
-    /// Resolution badge (4K, 1080p, 720p, SD).
-    /// </summary>
-    Resolution,
-
-    /// <summary>
-    /// HDR badge (HDR10, HDR10+, Dolby Vision, HLG).
-    /// </summary>
-    Hdr,
-
-    /// <summary>
-    /// Audio codec badge (Atmos, DTS-X, TrueHD, etc.).
-    /// </summary>
-    Audio,
-
-    /// <summary>
-    /// 3D content badge.
-    /// </summary>
-    ThreeD,
-
-    /// <summary>
-    /// Video codec badge (HEVC, AV1, VP9).
-    /// </summary>
-    VideoCodec,
-
-    /// <summary>
-    /// Language badge (audio language).
-    /// </summary>
-    Language,
-
-    /// <summary>
-    /// Subtitle indicator badge (VOSTFR, VOSTEN, etc.).
-    /// </summary>
-    Subtitle,
-
-    /// <summary>
-    /// Video length badge.
-    /// </summary>
-    Runtime,
-
-    /// <summary>
-    /// Rating badges stored in the item's metadata.
-    /// </summary>
-    Rating,
-
-    /// <summary>
-    /// Library that holds the item.
-    /// </summary>
-    Library
-}
 
 /// <summary>
 /// Represents a detected badge to overlay on an image.

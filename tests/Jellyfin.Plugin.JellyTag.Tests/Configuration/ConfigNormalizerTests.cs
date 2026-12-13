@@ -6,9 +6,9 @@ namespace Jellyfin.Plugin.JellyTag.Tests.Configuration;
 
 public class ConfigNormalizerTests
 {
-    private static BadgePanel Panel(PanelType type) => new() { Type = type };
+    private static BadgePanel Panel(BadgeCategory category) => new() { Type = category };
 
-    private static ZoneLine Line(params PanelType[] types) => new() { Panels = types.Select(Panel).ToList() };
+    private static ZoneLine Line(params BadgeCategory[] categories) => new() { Panels = categories.Select(Panel).ToList() };
 
     private static BadgeZone Zone(BadgePosition position, params ZoneLine[] lines) =>
         new() { Position = position, Lines = lines.ToList() };
@@ -82,16 +82,16 @@ public class ConfigNormalizerTests
     }
 
     [Fact]
-    public void PanelTypeUsedTwice_KeepsTheFirstAcrossZones()
+    public void CategoryUsedTwice_KeepsTheFirstAcrossZones()
     {
         var images = NormalizeOne(Image(
             ImageType.Primary,
-            Zone(BadgePosition.TopLeft, Line(PanelType.Resolution, PanelType.Hdr)),
-            Zone(BadgePosition.BottomRight, Line(PanelType.Hdr, PanelType.Audio))));
+            Zone(BadgePosition.TopLeft, Line(BadgeCategory.Resolution, BadgeCategory.Hdr)),
+            Zone(BadgePosition.BottomRight, Line(BadgeCategory.Hdr, BadgeCategory.Audio))));
 
         var zones = images[0].Zones;
-        Assert.Equal(new[] { PanelType.Resolution, PanelType.Hdr }, zones[0].Lines[0].Panels.Select(p => p.Type));
-        Assert.Equal(new[] { PanelType.Audio }, zones[1].Lines[0].Panels.Select(p => p.Type));
+        Assert.Equal(new[] { BadgeCategory.Resolution, BadgeCategory.Hdr }, zones[0].Lines[0].Panels.Select(p => p.Type));
+        Assert.Equal(new[] { BadgeCategory.Audio }, zones[1].Lines[0].Panels.Select(p => p.Type));
     }
 
     [Fact]
@@ -99,12 +99,12 @@ public class ConfigNormalizerTests
     {
         var images = NormalizeOne(Image(
             ImageType.Primary,
-            Zone(BadgePosition.TopLeft, Line(PanelType.Resolution)),
-            Zone(BadgePosition.TopLeft, Line(PanelType.Audio))));
+            Zone(BadgePosition.TopLeft, Line(BadgeCategory.Resolution)),
+            Zone(BadgePosition.TopLeft, Line(BadgeCategory.Audio))));
 
         var zone = Assert.Single(images[0].Zones);
         Assert.Equal(
-            new[] { PanelType.Resolution, PanelType.Audio },
+            new[] { BadgeCategory.Resolution, BadgeCategory.Audio },
             zone.Lines.Select(l => l.Panels.Single().Type));
     }
 
@@ -113,9 +113,9 @@ public class ConfigNormalizerTests
     {
         var images = NormalizeOne(Image(
             ImageType.Primary,
-            Zone(BadgePosition.TopLeft, Line(), Line(PanelType.Codec)),
+            Zone(BadgePosition.TopLeft, Line(), Line(BadgeCategory.Codec)),
             Zone(BadgePosition.BottomLeft, Line()),
-            Zone(BadgePosition.TopRight, Line(PanelType.Codec))));
+            Zone(BadgePosition.TopRight, Line(BadgeCategory.Codec))));
 
         var zone = Assert.Single(images[0].Zones);
         Assert.Equal(BadgePosition.TopLeft, zone.Position);
@@ -153,7 +153,7 @@ public class ConfigNormalizerTests
             Id = BadgeProfile.DefaultProfileId,
             Images = new List<ProfileImageConfig>
             {
-                Image(ImageType.Primary, Zone(BadgePosition.BottomCenter, Line(PanelType.Library, PanelType.Rating))),
+                Image(ImageType.Primary, Zone(BadgePosition.BottomCenter, Line(BadgeCategory.Library, BadgeCategory.Rating))),
                 new() { ImageType = ImageType.Thumb, SameAs = ImageType.Primary, SizeReduction = 5 }
             }
         };
@@ -164,7 +164,7 @@ public class ConfigNormalizerTests
 
         Assert.Equal(BadgeProfile.DefaultProfileId, loadedProfile.Id);
         Assert.Equal(
-            new[] { PanelType.Library, PanelType.Rating },
+            new[] { BadgeCategory.Library, BadgeCategory.Rating },
             loadedProfile.Images[0].Zones[0].Lines[0].Panels.Select(p => p.Type));
         Assert.Equal(ImageType.Primary, loadedProfile.Images[1].SameAs);
         Assert.Null(loadedProfile.Images[0].SameAs);

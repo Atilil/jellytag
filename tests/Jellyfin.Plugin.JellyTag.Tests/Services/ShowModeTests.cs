@@ -85,4 +85,17 @@ public class ShowModeTests
         var stereoOnly = new MediaSourceInfo { MediaStreams = [Track("aac", 2, isDefault: true)] };
         Assert.Equal(["5.1", "stereo"], Audio(BadgeDisplayMode.All, GermanRecording(), stereoOnly));
     }
+
+    // The 3D badge shares the HDR panel: "Highest" must keep the HDR format.
+    [Fact]
+    public void ThreeDComesAfterTheHdrBadges()
+    {
+        BadgeInfo[] detected =
+        [
+            new() { Category = BadgeCategory.Hdr, BadgeKey = "3d" },
+            new() { Category = BadgeCategory.Hdr, BadgeKey = "hdr" }
+        ];
+
+        Assert.Equal(["hdr", "3d"], QualityDetectionService.OrderBestFirst(detected).Select(b => b.BadgeKey));
+    }
 }

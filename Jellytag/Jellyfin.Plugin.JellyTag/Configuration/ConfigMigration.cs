@@ -81,7 +81,7 @@ public static class ConfigMigration
     private static void KeepAudioOnDefaultTrack(List<BadgeProfile> profiles)
     {
         var audioPanels = profiles.SelectMany(p => p.Images).SelectMany(i => i.Zones).SelectMany(z => z.Lines)
-            .SelectMany(l => l.Panels).Where(p => p.Type == PanelType.Audio && p.ShowMode == BadgeDisplayMode.Highest);
+            .SelectMany(l => l.Panels).Where(p => p.Type == BadgeCategory.Audio && p.ShowMode == BadgeDisplayMode.Highest);
         foreach (var panel in audioPanels)
         {
             panel.ShowMode = BadgeDisplayMode.DefaultTrack;
@@ -107,28 +107,28 @@ public static class ConfigMigration
 
     // Same list and same stable sort as ImageOverlayService.GetOrderedPanels in 3.x, so that the
     // panels of a position keep the order in which they were drawn.
-    private static List<(PanelType Type, BadgePanelSettings Settings)> OrderedEnabledPanels(ImageTypeConfig old)
+    private static List<(BadgeCategory Category, BadgePanelSettings Settings)> OrderedEnabledPanels(ImageTypeConfig old)
     {
-        var panels = new List<(PanelType Type, BadgePanelSettings? Settings)>
+        var panels = new List<(BadgeCategory Category, BadgePanelSettings? Settings)>
         {
-            (PanelType.Resolution, old.ResolutionPanel),
-            (PanelType.Hdr, old.HdrPanel),
-            (PanelType.Codec, old.CodecPanel),
-            (PanelType.Audio, old.AudioPanel),
-            (PanelType.Language, old.LanguagePanel),
-            (PanelType.Subtitle, old.SubtitlePanel),
-            (PanelType.Runtime, old.RuntimePanel),
-            (PanelType.Rating, old.RatingPanel)
+            (BadgeCategory.Resolution, old.ResolutionPanel),
+            (BadgeCategory.Hdr, old.HdrPanel),
+            (BadgeCategory.Codec, old.CodecPanel),
+            (BadgeCategory.Audio, old.AudioPanel),
+            (BadgeCategory.Language, old.LanguagePanel),
+            (BadgeCategory.Subtitle, old.SubtitlePanel),
+            (BadgeCategory.Runtime, old.RuntimePanel),
+            (BadgeCategory.Rating, old.RatingPanel)
         };
 
         return panels
             .Where(p => p.Settings is { Enabled: true })
-            .Select(p => (p.Type, p.Settings!))
+            .Select(p => (p.Category, p.Settings!))
             .OrderBy(p => p.Item2.Order)
             .ToList();
     }
 
-    private static BadgeZone ToZone(BadgePosition position, List<(PanelType Type, BadgePanelSettings Settings)> panels)
+    private static BadgeZone ToZone(BadgePosition position, List<(BadgeCategory Category, BadgePanelSettings Settings)> panels)
     {
         var first = panels[0].Settings;
         var zone = new BadgeZone
@@ -147,13 +147,13 @@ public static class ConfigMigration
         if (zone.Direction == ZoneDirection.Vertical)
         {
             // 3.x stacked the vertical panels of a position one under the other: one column.
-            zone.Lines.Add(new ZoneLine { Panels = panels.Select(p => ToPanel(p.Type, p.Settings)).ToList() });
+            zone.Lines.Add(new ZoneLine { Panels = panels.Select(p => ToPanel(p.Category, p.Settings)).ToList() });
             return zone;
         }
 
         ZoneLine? line = null;
         BadgePanelSettings? lineStart = null;
-        foreach (var (type, settings) in panels)
+        foreach (var (category, settings) in panels)
         {
             // Same condition as ImageOverlayService.JoinsLine in 3.x.
             var joins = settings.InlineWithPrevious && lineStart is { Layout: BadgeLayout.Horizontal };
@@ -164,15 +164,15 @@ public static class ConfigMigration
                 zone.Lines.Add(line);
             }
 
-            line!.Panels.Add(ToPanel(type, settings));
+            line!.Panels.Add(ToPanel(category, settings));
         }
 
         return zone;
     }
 
-    internal static BadgePanel ToPanel(PanelType type, BadgePanelSettings old) => new()
+    internal static BadgePanel ToPanel(BadgeCategory category, BadgePanelSettings old) => new()
     {
-        Type = type,
+        Type = category,
         ShowMode = old.ShowMode,
         SizePercent = old.SizePercent,
 

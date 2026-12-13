@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.JellyTag.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Dto;
@@ -266,7 +267,7 @@ public class QualityDetectionService : IQualityDetectionService
             {
                 AddUnique(new BadgeInfo
                 {
-                    Category = BadgeCategory.ThreeD,
+                    Category = BadgeCategory.Hdr,
                     BadgeKey = "3d",
                     ResourceFileName = "badge-3d.svg"
                 });
@@ -338,8 +339,7 @@ public class QualityDetectionService : IQualityDetectionService
         return badge.Category switch
         {
             BadgeCategory.Resolution => badge.BadgeKey switch { "4k" => 0, "1080p" => 1, "720p" => 2, "sd" => 3, _ => 4 },
-            BadgeCategory.Hdr => badge.BadgeKey switch { "dv" => 0, "dvprofile" => 1, "hdr10plus" => 2, "hlg" => 3, "hdr10" => 4, _ => 5 },
-            BadgeCategory.ThreeD => 10,
+            BadgeCategory.Hdr => badge.BadgeKey switch { "dv" => 0, "dvprofile" => 1, "hdr10plus" => 2, "hlg" => 3, "hdr10" => 4, "3d" => 10, _ => 5 },
             BadgeCategory.Audio => badge.BadgeKey switch
             {
                 "atmos" => 0, "truehd" => 1, "dtsx" => 2, "dtshdma" => 3,
@@ -377,19 +377,19 @@ public class QualityDetectionService : IQualityDetectionService
             var codec = videoStream.Codec?.ToLowerInvariant() ?? string.Empty;
             if (codec is "h264" or "avc")
             {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.VideoCodec, BadgeKey = "h264", ResourceFileName = "badge-h264.svg" });
+                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "h264", ResourceFileName = "badge-h264.svg" });
             }
             else if (codec is "hevc" or "h265")
             {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.VideoCodec, BadgeKey = "hevc", ResourceFileName = "badge-hevc.svg" });
+                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "hevc", ResourceFileName = "badge-hevc.svg" });
             }
             else if (codec == "av1")
             {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.VideoCodec, BadgeKey = "av1", ResourceFileName = "badge-av1.svg" });
+                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "av1", ResourceFileName = "badge-av1.svg" });
             }
             else if (codec == "vp9")
             {
-                badges.Add(new BadgeInfo { Category = BadgeCategory.VideoCodec, BadgeKey = "vp9", ResourceFileName = "badge-vp9.svg" });
+                badges.Add(new BadgeInfo { Category = BadgeCategory.Codec, BadgeKey = "vp9", ResourceFileName = "badge-vp9.svg" });
             }
         }
 

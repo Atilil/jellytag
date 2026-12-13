@@ -5,9 +5,14 @@ using MediaBrowser.Model.Entities;
 namespace Jellyfin.Plugin.JellyTag.Configuration;
 
 /// <summary>
-/// Badge category of a panel. A panel of each type appears at most once per image type.
+/// What a panel describes, and the panel a detected badge belongs to. A panel of each category appears
+/// at most once per image type.
 /// </summary>
-public enum PanelType
+/// <remarks>
+/// The settings file stores the names and the image cache fingerprint the numbers: never rename a
+/// value, new values go at the end.
+/// </remarks>
+public enum BadgeCategory
 {
     Resolution,
     Hdr,
@@ -135,7 +140,10 @@ public class ZoneLine
 /// </summary>
 public class BadgePanel
 {
-    public PanelType Type { get; set; }
+    /// <summary>
+    /// Gets or sets the panel's category. Named Type in the settings file.
+    /// </summary>
+    public BadgeCategory Type { get; set; }
     public BadgeDisplayMode ShowMode { get; set; } = BadgeDisplayMode.Highest;
     public int SizePercent { get; set; } = 15;
 

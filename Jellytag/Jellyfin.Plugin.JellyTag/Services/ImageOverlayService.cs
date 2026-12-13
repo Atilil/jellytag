@@ -67,22 +67,8 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         _logger = logger;
     }
 
-    internal static PanelType PanelTypeFor(BadgeCategory category) => category switch
-    {
-        BadgeCategory.Resolution => PanelType.Resolution,
-        BadgeCategory.Hdr or BadgeCategory.ThreeD => PanelType.Hdr,
-        BadgeCategory.VideoCodec => PanelType.Codec,
-        BadgeCategory.Audio => PanelType.Audio,
-        BadgeCategory.Language => PanelType.Language,
-        BadgeCategory.Subtitle => PanelType.Subtitle,
-        BadgeCategory.Runtime => PanelType.Runtime,
-        BadgeCategory.Rating => PanelType.Rating,
-        BadgeCategory.Library => PanelType.Library,
-        _ => PanelType.Resolution
-    };
-
-    private static BadgePanel? FindPanel(ProfileImageConfig imageConfig, PanelType type) =>
-        imageConfig.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels).FirstOrDefault(p => p.Type == type);
+    private static BadgePanel? FindPanel(ProfileImageConfig imageConfig, BadgeCategory category) =>
+        imageConfig.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels).FirstOrDefault(p => p.Type == category);
 
     /// <inheritdoc />
     public bool ShouldShowBadge(BadgeInfo badge, ProfileImageConfig imageConfig)
@@ -94,7 +80,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
         }
 
         // A panel is shown when it is placed in a zone.
-        var panel = FindPanel(imageConfig, PanelTypeFor(badge.Category));
+        var panel = FindPanel(imageConfig, badge.Category);
         if (panel == null)
         {
             return false;
@@ -280,7 +266,7 @@ public class ImageOverlayService : IImageOverlayService, IDisposable
     private async Task<PanelRenderGroup?> PreparePanel(
         BadgePanel panel, int line, List<BadgeInfo> badges, int imageWidth, List<SKBitmap> ownedBitmaps)
     {
-        var panelBadges = badges.Where(b => PanelTypeFor(b.Category) == panel.Type).ToList();
+        var panelBadges = badges.Where(b => b.Category == panel.Type).ToList();
         if (panelBadges.Count == 0) return null;
 
         // Subtitle labels depend on the panel.

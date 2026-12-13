@@ -18,7 +18,7 @@ public class ConfigMigrationTests
     private static ProfileImageConfig Migrated(PluginConfiguration config, ImageType type) =>
         ConfigMigration.FromV3(config, userSettings: true).Profiles.Single().Images.Single(i => i.ImageType == type);
 
-    private static PanelType[][] Lines(BadgeZone zone) =>
+    private static BadgeCategory[][] Lines(BadgeZone zone) =>
         zone.Lines.Select(l => l.Panels.Select(p => p.Type).ToArray()).ToArray();
 
     [Fact]
@@ -34,14 +34,14 @@ public class ConfigMigrationTests
         var topLeft = poster.Zones[0];
         Assert.Equal(ZoneDirection.Horizontal, topLeft.Direction);
         Assert.Equal(
-            new[] { new[] { PanelType.Resolution }, new[] { PanelType.Hdr }, new[] { PanelType.Codec }, new[] { PanelType.Audio } },
+            new[] { new[] { BadgeCategory.Resolution }, new[] { BadgeCategory.Hdr }, new[] { BadgeCategory.Codec }, new[] { BadgeCategory.Audio } },
             Lines(topLeft));
         Assert.Equal(0.5f, topLeft.MarginXPercent);
         Assert.Equal(0.5f, topLeft.MarginYPercent);
         Assert.Equal(0f, topLeft.PanelGapPercent);
 
         Assert.Equal(ZoneDirection.Vertical, poster.Zones[1].Direction);
-        Assert.Equal(new[] { new[] { PanelType.Runtime } }, Lines(poster.Zones[1]));
+        Assert.Equal(new[] { new[] { BadgeCategory.Runtime } }, Lines(poster.Zones[1]));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class ConfigMigrationTests
         var poster = Migrated(LoadFixture("config-3.3.json"), ImageType.Primary);
 
         var rating = poster.Zones.Single(z => z.Position == BadgePosition.BottomCenter).Lines[0].Panels[0];
-        Assert.Equal(PanelType.Rating, rating.Type);
+        Assert.Equal(BadgeCategory.Rating, rating.Type);
         Assert.Equal(25f, rating.GapPercent);
         Assert.Equal("#ffffff", rating.TextBgColor);
         Assert.Equal(new[] { "rating", "critic" }, rating.EnabledBadges);
@@ -69,13 +69,13 @@ public class ConfigMigrationTests
 
         var topLeft = thumb.Zones[0];
         Assert.Equal(
-            new[] { new[] { PanelType.Resolution }, new[] { PanelType.Hdr }, new[] { PanelType.Codec } },
+            new[] { new[] { BadgeCategory.Resolution }, new[] { BadgeCategory.Hdr }, new[] { BadgeCategory.Codec } },
             Lines(topLeft));
         Assert.Equal(0f, topLeft.MarginXPercent);
 
         Assert.DoesNotContain(
             thumb.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels),
-            p => p.Type is PanelType.Audio or PanelType.Language or PanelType.Subtitle);
+            p => p.Type is BadgeCategory.Audio or BadgeCategory.Language or BadgeCategory.Subtitle);
         Assert.Equal(ZoneDirection.Vertical, thumb.Zones[2].Direction);
     }
 
@@ -85,11 +85,11 @@ public class ConfigMigrationTests
         var poster = Migrated(LoadFixture("config-3.3.json"), ImageType.Primary);
         var panels = poster.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels).ToDictionary(p => p.Type);
 
-        Assert.Equal(BadgeDisplayMode.DefaultTrack, panels[PanelType.Audio].ShowMode);
-        Assert.Equal(BadgeDisplayMode.Highest, panels[PanelType.Resolution].ShowMode);
-        Assert.Equal(BadgeDisplayMode.Highest, panels[PanelType.Hdr].ShowMode);
-        Assert.Equal(BadgeDisplayMode.Highest, panels[PanelType.Codec].ShowMode);
-        Assert.Equal(BadgeDisplayMode.All, panels[PanelType.Rating].ShowMode);
+        Assert.Equal(BadgeDisplayMode.DefaultTrack, panels[BadgeCategory.Audio].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, panels[BadgeCategory.Resolution].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, panels[BadgeCategory.Hdr].ShowMode);
+        Assert.Equal(BadgeDisplayMode.Highest, panels[BadgeCategory.Codec].ShowMode);
+        Assert.Equal(BadgeDisplayMode.All, panels[BadgeCategory.Rating].ShowMode);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class ConfigMigrationTests
         config.PosterConfig.AudioPanel.ShowMode = BadgeDisplayMode.All;
 
         var audio = Migrated(config, ImageType.Primary).Zones
-            .SelectMany(z => z.Lines).SelectMany(l => l.Panels).Single(p => p.Type == PanelType.Audio);
+            .SelectMany(z => z.Lines).SelectMany(l => l.Panels).Single(p => p.Type == BadgeCategory.Audio);
 
         Assert.Equal(BadgeDisplayMode.All, audio.ShowMode);
     }
@@ -110,7 +110,7 @@ public class ConfigMigrationTests
         var (profiles, _) = ConfigMigration.FromV3(new PluginConfiguration(), userSettings: false);
 
         var audio = profiles.Single().Images.SelectMany(i => i.Zones).SelectMany(z => z.Lines)
-            .SelectMany(l => l.Panels).Where(p => p.Type == PanelType.Audio);
+            .SelectMany(l => l.Panels).Where(p => p.Type == BadgeCategory.Audio);
         Assert.All(audio, p => Assert.Equal(BadgeDisplayMode.Highest, p.ShowMode));
     }
 
@@ -178,9 +178,9 @@ public class ConfigMigrationTests
         Assert.Equal(
             new[]
             {
-                new[] { PanelType.Resolution, PanelType.Hdr },
-                new[] { PanelType.Codec },
-                new[] { PanelType.Audio }
+                new[] { BadgeCategory.Resolution, BadgeCategory.Hdr },
+                new[] { BadgeCategory.Codec },
+                new[] { BadgeCategory.Audio }
             },
             Lines(zone));
     }
@@ -194,7 +194,7 @@ public class ConfigMigrationTests
         Assert.Equal(BadgePosition.TopLeft, zone.Position);
         Assert.Equal(ZoneDirection.Vertical, zone.Direction);
         Assert.Equal(
-            new[] { PanelType.Resolution, PanelType.Hdr, PanelType.Codec, PanelType.Audio, PanelType.Language, PanelType.Subtitle },
+            new[] { BadgeCategory.Resolution, BadgeCategory.Hdr, BadgeCategory.Codec, BadgeCategory.Audio, BadgeCategory.Language, BadgeCategory.Subtitle },
             Lines(zone).Single());
     }
 
@@ -202,7 +202,7 @@ public class ConfigMigrationTests
         new() { BadgeKey = key, BgColor = color, TextColor = "#FFFFFF", BgOpacity = 128, CornerRadius = 10 };
 
     private static List<BadgeTypeStyleOverride> ConvertedOverrides(params BadgeTypeStyleOverride[] overrides) =>
-        ConfigMigration.ToPanel(PanelType.Audio, new BadgePanelSettings { BadgeTypeOverrides = overrides.ToList() }).BadgeTypeOverrides;
+        ConfigMigration.ToPanel(BadgeCategory.Audio, new BadgePanelSettings { BadgeTypeOverrides = overrides.ToList() }).BadgeTypeOverrides;
 
     [Fact]
     public void ChannelColors_BecomeColorsOfEachChannelLayout()

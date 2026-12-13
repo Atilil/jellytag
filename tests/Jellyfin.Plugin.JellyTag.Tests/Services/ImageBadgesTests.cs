@@ -26,14 +26,14 @@ public class ImageBadgesTests
             throw new NotSupportedException();
         public bool ShouldShowBadge(BadgeInfo badge, ProfileImageConfig imageConfig) =>
             imageConfig.Zones.SelectMany(z => z.Lines).SelectMany(l => l.Panels)
-                .Any(p => p.Type == (badge.Category == BadgeCategory.Resolution ? PanelType.Resolution : PanelType.Library));
+                .Any(p => p.Type == badge.Category);
         public void ReloadBadges() { }
     }
 
-    private static ProfileImageConfig Image(ImageType type, PanelType panel, int size = 15) => new()
+    private static ProfileImageConfig Image(ImageType type, BadgeCategory category, int size = 15) => new()
     {
         ImageType = type,
-        Zones = [new BadgeZone { Lines = [new ZoneLine { Panels = [new BadgePanel { Type = panel, SizePercent = size }] }] }]
+        Zones = [new BadgeZone { Lines = [new ZoneLine { Panels = [new BadgePanel { Type = category, SizePercent = size }] }] }]
     };
 
     private static BadgeProfile Profile(params ProfileImageConfig[] images) => new() { Images = images.ToList() };
@@ -44,7 +44,7 @@ public class ImageBadgesTests
     [Fact]
     public void EpisodePrimary_IsDrawnWithTheThumbSettings()
     {
-        var profile = Profile(Image(ImageType.Primary, PanelType.Resolution, 20), Image(ImageType.Thumb, PanelType.Resolution, 10));
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Resolution, 20), Image(ImageType.Thumb, BadgeCategory.Resolution, 10));
 
         var drawing = Served(new Episode(), ImageType.Primary, profile)!;
 
@@ -55,7 +55,7 @@ public class ImageBadgesTests
     [Fact]
     public void ProfileWithoutEpisodes_DrawsNothingOnAnEpisode()
     {
-        var profile = Profile(Image(ImageType.Thumb, PanelType.Resolution));
+        var profile = Profile(Image(ImageType.Thumb, BadgeCategory.Resolution));
         profile.ShowOnEpisodes = false;
 
         Assert.Null(Served(new Episode(), ImageType.Primary, profile));
@@ -65,7 +65,7 @@ public class ImageBadgesTests
     [Fact]
     public void NoVisibleBadge_DrawsNothing()
     {
-        var profile = Profile(Image(ImageType.Primary, PanelType.Library));
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Library));
 
         Assert.Null(Served(new Movie(), ImageType.Primary, profile));
     }
@@ -74,7 +74,7 @@ public class ImageBadgesTests
     [Fact]
     public void CustomTexts_NameTheDetectedBadges()
     {
-        var profile = Profile(Image(ImageType.Primary, PanelType.Resolution));
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Resolution));
         BadgeTextOverride[] texts = [new() { Key = "4k", Text = "UHD" }];
 
         var drawing = ImageBadges.For(new Movie(), ImageType.Primary, profile, [], [], texts, new FakeDetection(FourK), new FakeFilter())!;
@@ -86,7 +86,7 @@ public class ImageBadgesTests
     [Fact]
     public void Collection_DrawsNothing()
     {
-        var profile = Profile(Image(ImageType.Primary, PanelType.Resolution));
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Resolution));
 
         Assert.Null(Served(new BoxSet(), ImageType.Primary, profile));
         Assert.NotNull(Served(new Season(), ImageType.Primary, profile));
@@ -99,7 +99,7 @@ public class ImageBadgesTests
     [Fact]
     public void ThumbTab_PreviewsAnEpisodeOnItsPrimaryImage()
     {
-        var profile = Profile(Image(ImageType.Primary, PanelType.Resolution, 20), Image(ImageType.Thumb, PanelType.Resolution, 10));
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Resolution, 20), Image(ImageType.Thumb, BadgeCategory.Resolution, 10));
 
         var (read, drawing) = Previewed(new Episode(), ImageType.Thumb, profile);
 
@@ -111,7 +111,7 @@ public class ImageBadgesTests
     [Fact]
     public void PosterTab_ShowsAnEpisodeWithoutBadges()
     {
-        var profile = Profile(Image(ImageType.Primary, PanelType.Resolution), Image(ImageType.Thumb, PanelType.Resolution));
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Resolution), Image(ImageType.Thumb, BadgeCategory.Resolution));
 
         var (read, drawing) = Previewed(new Episode(), ImageType.Primary, profile);
 
@@ -124,7 +124,7 @@ public class ImageBadgesTests
     public void SameAsTab_PreviewsTheSourceZones_WithSmallerPanels()
     {
         var thumb = new ProfileImageConfig { ImageType = ImageType.Thumb, SameAs = ImageType.Primary, SizeReduction = 5 };
-        var profile = Profile(Image(ImageType.Primary, PanelType.Resolution, 20), thumb);
+        var profile = Profile(Image(ImageType.Primary, BadgeCategory.Resolution, 20), thumb);
 
         var (read, drawing) = Previewed(new Movie(), ImageType.Thumb, profile);
 
