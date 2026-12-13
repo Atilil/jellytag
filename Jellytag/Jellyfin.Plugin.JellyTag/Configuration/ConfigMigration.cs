@@ -182,7 +182,7 @@ public static class ConfigMigration
         TextBgOpacity = old.TextBgOpacity,
         TextColor = old.TextColor,
         TextCornerRadius = old.TextCornerRadius,
-        BadgeTypeOverrides = old.BadgeTypeOverrides,
+        BadgeTypeOverrides = SplitChannelColors(old.BadgeTypeOverrides),
         EnabledBadges = old.EnabledBadges,
         LanguageFilter = old.LanguageFilter,
         LanguageCodes = old.LanguageCodes,
@@ -190,4 +190,25 @@ public static class ConfigMigration
         SubtitlesWithoutAudioOnly = old.SubtitlesWithoutAudioOnly,
         SubtitleLabel = old.SubtitleLabel
     };
+
+    // The 3.x page stored the colors of its "Channel layout" entry under "channel"; the 4.0 page
+    // edits each layout under its own key and would neither show nor clear "channel".
+    private static List<BadgeTypeStyleOverride> SplitChannelColors(List<BadgeTypeStyleOverride> overrides)
+    {
+        var channel = overrides.FirstOrDefault(o => o.BadgeKey == "channel");
+        if (channel == null) return overrides;
+
+        var result = overrides.Where(o => o != channel).ToList();
+        foreach (var key in new[] { "7.1", "5.1", "stereo" })
+        {
+            if (result.Any(o => o.BadgeKey == key)) continue;
+            result.Add(new BadgeTypeStyleOverride
+            {
+                BadgeKey = key, BgColor = channel.BgColor, BgOpacity = channel.BgOpacity,
+                TextColor = channel.TextColor, CornerRadius = channel.CornerRadius
+            });
+        }
+
+        return result;
+    }
 }

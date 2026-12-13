@@ -197,4 +197,36 @@ public class ConfigMigrationTests
             new[] { PanelType.Resolution, PanelType.Hdr, PanelType.Codec, PanelType.Audio, PanelType.Language, PanelType.Subtitle },
             Lines(zone).Single());
     }
+
+    private static BadgeTypeStyleOverride Override(string key, string color) =>
+        new() { BadgeKey = key, BgColor = color, TextColor = "#FFFFFF", BgOpacity = 128, CornerRadius = 10 };
+
+    private static List<BadgeTypeStyleOverride> ConvertedOverrides(params BadgeTypeStyleOverride[] overrides) =>
+        ConfigMigration.ToPanel(PanelType.Audio, new BadgePanelSettings { BadgeTypeOverrides = overrides.ToList() }).BadgeTypeOverrides;
+
+    [Fact]
+    public void ChannelColors_BecomeColorsOfEachChannelLayout()
+    {
+        var overrides = ConvertedOverrides(Override("atmos", "#0000FF"), Override("channel", "#FF0000"));
+
+        Assert.Equal(new[] { "atmos", "7.1", "5.1", "stereo" }, overrides.Select(o => o.BadgeKey));
+        Assert.All(overrides.Skip(1), o =>
+        {
+            Assert.Equal("#FF0000", o.BgColor);
+            Assert.Equal("#FFFFFF", o.TextColor);
+            Assert.Equal(128, o.BgOpacity);
+            Assert.Equal(10, o.CornerRadius);
+        });
+    }
+
+    [Fact]
+    public void ChannelColors_KeepALayoutsOwnColors()
+    {
+        var overrides = ConvertedOverrides(Override("channel", "#FF0000"), Override("5.1", "#00FF00"));
+
+        Assert.Equal("#00FF00", overrides.Single(o => o.BadgeKey == "5.1").BgColor);
+        Assert.Equal("#FF0000", overrides.Single(o => o.BadgeKey == "7.1").BgColor);
+        Assert.Equal("#FF0000", overrides.Single(o => o.BadgeKey == "stereo").BgColor);
+        Assert.Equal(3, overrides.Count);
+    }
 }
