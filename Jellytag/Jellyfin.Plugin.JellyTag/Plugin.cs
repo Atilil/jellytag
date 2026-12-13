@@ -79,8 +79,14 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     private void UpgradeSavedConfiguration()
     {
+        // When the file is missing or unreadable, reading Configuration makes Jellyfin save the
+        // defaults over it. Those look like 3.x settings, but have nothing worth backing up or
+        // reporting: the file is only the user's own if reading left it as it was.
+        var before = File.Exists(ConfigurationFilePath) ? File.ReadAllBytes(ConfigurationFilePath) : null;
         var config = Configuration;
-        if (config.ConfigVersion < PluginConfiguration.CurrentConfigVersion)
+        var hadSettings = before != null && before.AsSpan().SequenceEqual(File.ReadAllBytes(ConfigurationFilePath));
+        var converting = hadSettings && config.ConfigVersion < PluginConfiguration.CurrentConfigVersion;
+        if (converting)
         {
             BackUpConfiguration(config);
         }
@@ -88,6 +94,10 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         if (config.Upgrade())
         {
             SaveConfiguration();
+        }
+
+        if (converting)
+        {
             _logger.LogInformation(
                 "Converted the JellyTag settings to format {Version}; the previous settings are in {Backup}",
                 PluginConfiguration.CurrentConfigVersion,
