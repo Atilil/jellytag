@@ -27,9 +27,28 @@ internal enum BadgeArt
 /// <param name="Text">Its default text; null when the text is computed per item (rating, video length).</param>
 /// <param name="Art">How it is drawn.</param>
 /// <param name="OnByDefault">Whether its option is ticked in a fresh installation.</param>
+/// <param name="Label">Its name in the custom badge gallery and the color overrides.</param>
+/// <param name="OptionLabel">The label of its badge option on the config page; badges with the same one share the option.</param>
 internal sealed record FixedBadge(
-    BadgeCategory Category, string Key, string Option, int Rank, string? Text, BadgeArt Art, bool OnByDefault)
+    BadgeCategory Category, string Key, string Option, int Rank, string? Text, BadgeArt Art, bool OnByDefault,
+    string Label, string OptionLabel)
 {
+    /// <summary>
+    /// Whether a custom badge can replace its image.
+    /// </summary>
+    public bool HasImage => Art != BadgeArt.TextOnly;
+
+    /// <summary>
+    /// Whether a color override can give it colors of its own in a text panel. A text computed per item
+    /// (video length) only has the panel's colors.
+    /// </summary>
+    public bool HasOwnColors => Art != BadgeArt.TextOnly;
+
+    /// <summary>
+    /// Whether a custom badge can replace its default text. A Dolby Vision profile keeps "DV P" + profile.
+    /// </summary>
+    public bool HasCustomText => Art == BadgeArt.Image && Option != BadgeCatalogue.DvProfileOption;
+
     /// <summary>
     /// Its embedded image, named like its custom badge; empty for a text-only badge.
     /// </summary>
@@ -50,9 +69,17 @@ internal sealed record FixedBadge(
 }
 
 /// <summary>
+/// A badge option of a panel, as the config page offers it.
+/// </summary>
+/// <param name="Label">Its label.</param>
+/// <param name="SavedKeys">What ticking it saves in the panel's EnabledBadges.</param>
+/// <param name="Badges">The badges it shows.</param>
+internal sealed record BadgeOption(string Label, IReadOnlyList<string> SavedKeys, IReadOnlyList<FixedBadge> Badges);
+
+/// <summary>
 /// Every fixed badge, described once: detection, drawing, the defaults and the custom badge endpoints
-/// read it. Adding a fixed badge means one entry here, its detection rule, and its checkbox in the
-/// config page's lists (ConfigPageTests fails until they match).
+/// read it, and the config page builds its badge options and custom badges from it. Adding a fixed badge
+/// means one entry here and its detection rule.
 /// </summary>
 internal static class BadgeCatalogue
 {
@@ -75,6 +102,7 @@ internal static class BadgeCatalogue
     /// </summary>
     internal static readonly string[] KnownDvProfiles = ["5", "7", "8.1", "8.2", "8.4", "10.0", "10.1", "10.2", "10.4"];
 
+    private const string ChannelLayoutLabel = "Channel layout (7.1/5.1/Stereo)";
     private const string DvProfilePrefix = "dvp";
     private const int DvProfileRank = 1;
 
@@ -83,36 +111,36 @@ internal static class BadgeCatalogue
     /// </summary>
     internal static readonly IReadOnlyList<FixedBadge> Entries =
     [
-        Image(BadgeCategory.Resolution, "4k", 0, "4K"),
-        Image(BadgeCategory.Resolution, "1080p", 1, "1080p"),
-        Image(BadgeCategory.Resolution, "720p", 2, "720p"),
-        Image(BadgeCategory.Resolution, "sd", 3, "SD"),
+        Image(BadgeCategory.Resolution, "4k", 0, "4K", "4K", "4K / UHD"),
+        Image(BadgeCategory.Resolution, "1080p", 1, "1080p", "1080p"),
+        Image(BadgeCategory.Resolution, "720p", 2, "720p", "720p"),
+        Image(BadgeCategory.Resolution, "sd", 3, "SD", "SD"),
 
-        Image(BadgeCategory.Hdr, "hdr10", 4, "HDR10"),
-        Image(BadgeCategory.Hdr, "hdr10plus", 2, "HDR10+"),
-        Image(BadgeCategory.Hdr, "dv", 0, "DV"),
-        Image(BadgeCategory.Hdr, "hlg", 3, "HLG"),
-        Image(BadgeCategory.Hdr, "hdr", 5, "HDR", onByDefault: false),
-        Image(BadgeCategory.Hdr, "3d", 10, "3D"),
+        Image(BadgeCategory.Hdr, "hdr10", 4, "HDR10", "HDR10"),
+        Image(BadgeCategory.Hdr, "hdr10plus", 2, "HDR10+", "HDR10+"),
+        Image(BadgeCategory.Hdr, "dv", 0, "DV", "Dolby Vision"),
+        Image(BadgeCategory.Hdr, "hlg", 3, "HLG", "HLG"),
+        Image(BadgeCategory.Hdr, "hdr", 5, "HDR", "Other HDR", "Other HDR (unknown type)", onByDefault: false),
+        Image(BadgeCategory.Hdr, "3d", 10, "3D", "3D"),
         .. KnownDvProfiles.Select(DvProfileEntry),
 
-        Image(BadgeCategory.Codec, "h264", 0, "H.264"),
-        Image(BadgeCategory.Codec, "hevc", 0, "HEVC"),
-        Image(BadgeCategory.Codec, "av1", 0, "AV1"),
-        Image(BadgeCategory.Codec, "vp9", 0, "VP9"),
+        Image(BadgeCategory.Codec, "h264", 0, "H.264", "H.264", "H.264 / AVC"),
+        Image(BadgeCategory.Codec, "hevc", 0, "HEVC", "HEVC", "HEVC / H.265"),
+        Image(BadgeCategory.Codec, "av1", 0, "AV1", "AV1"),
+        Image(BadgeCategory.Codec, "vp9", 0, "VP9", "VP9"),
 
-        Image(BadgeCategory.Audio, "atmos", 0, "ATMOS"),
-        Image(BadgeCategory.Audio, "dtsx", 2, "DTS:X"),
-        Image(BadgeCategory.Audio, "truehd", 1, "TrueHD"),
-        Image(BadgeCategory.Audio, "dtshdma", 3, "DTS-HD MA"),
-        Image(BadgeCategory.Audio, ChannelLayouts[0], 4, "7.1"),
-        Image(BadgeCategory.Audio, ChannelLayouts[1], 5, "5.1"),
-        Image(BadgeCategory.Audio, ChannelLayouts[2], 6, "STEREO"),
+        Image(BadgeCategory.Audio, "atmos", 0, "ATMOS", "Atmos", "Dolby Atmos"),
+        Image(BadgeCategory.Audio, "dtsx", 2, "DTS:X", "DTS:X"),
+        Image(BadgeCategory.Audio, "truehd", 1, "TrueHD", "TrueHD", "Dolby TrueHD"),
+        Image(BadgeCategory.Audio, "dtshdma", 3, "DTS-HD MA", "DTS-HD MA"),
+        Image(BadgeCategory.Audio, ChannelLayouts[0], 4, "7.1", "7.1", ChannelLayoutLabel),
+        Image(BadgeCategory.Audio, ChannelLayouts[1], 5, "5.1", "5.1", ChannelLayoutLabel),
+        Image(BadgeCategory.Audio, ChannelLayouts[2], 6, "STEREO", "Stereo", ChannelLayoutLabel),
 
-        new(BadgeCategory.Runtime, "runtime", "runtime", 0, null, BadgeArt.TextOnly, OnByDefault: true),
+        new(BadgeCategory.Runtime, "runtime", "runtime", 0, null, BadgeArt.TextOnly, OnByDefault: true, "Video length", "Video length"),
 
-        new(BadgeCategory.Rating, "rating", "rating", 0, null, BadgeArt.Icon, OnByDefault: true),
-        new(BadgeCategory.Rating, "critic", "critic", 0, null, BadgeArt.Icon, OnByDefault: true),
+        new(BadgeCategory.Rating, "rating", "rating", 0, null, BadgeArt.Icon, OnByDefault: true, "Rating", "TMDB / IMDb rating"),
+        new(BadgeCategory.Rating, "critic", "critic", 0, null, BadgeArt.Icon, OnByDefault: true, "Critics", "Rotten Tomatoes critics"),
     ];
 
     private static readonly Dictionary<string, FixedBadge> ByKey =
@@ -149,6 +177,21 @@ internal static class BadgeCatalogue
         Entries.Where(e => e.Category == category && e.OnByDefault).Select(e => e.Option).Distinct().ToList();
 
     /// <summary>
+    /// The badge options of a category's panel, in the order of the config page.
+    /// </summary>
+    internal static IReadOnlyList<BadgeOption> Options(BadgeCategory category) =>
+        Entries.Where(e => e.Category == category)
+            .GroupBy(e => e.OptionLabel)
+            .Select(g => new BadgeOption(g.Key, g.Select(e => e.Option).Distinct().ToList(), g.ToList()))
+            .ToList();
+
+    /// <summary>
+    /// The badge options of every category of fixed badges.
+    /// </summary>
+    internal static Dictionary<BadgeCategory, IReadOnlyList<BadgeOption>> OptionsByCategory() =>
+        Entries.Select(e => e.Category).Distinct().ToDictionary(c => c, Options);
+
+    /// <summary>
     /// "8.1" -> "dvp8.1", the key the config page stores the profile's colors under.
     /// </summary>
     internal static string DvProfileKey(string profile) => DvProfilePrefix + profile;
@@ -174,10 +217,14 @@ internal static class BadgeCatalogue
             ? badgeKey.ToLowerInvariant()
             : "badge-" + badgeKey.Replace('.', '_');
 
-    private static FixedBadge Image(BadgeCategory category, string key, int rank, string text, bool onByDefault = true) =>
-        new(category, key, key, rank, text, BadgeArt.Image, onByDefault);
+    private static FixedBadge Image(
+        BadgeCategory category, string key, int rank, string text, string label, string? optionLabel = null, bool onByDefault = true) =>
+        new(category, key, key, rank, text, BadgeArt.Image, onByDefault, label, optionLabel ?? label);
 
-    // Off by default; its text is fixed, the config page offers no custom badge text for it.
-    private static FixedBadge DvProfileEntry(string profile) =>
-        new(BadgeCategory.Hdr, DvProfileKey(profile), DvProfileOption, DvProfileRank, "DV P" + profile, BadgeArt.Image, OnByDefault: false);
+    private static FixedBadge DvProfileEntry(string profile)
+    {
+        var text = "DV P" + profile;
+        return new(BadgeCategory.Hdr, DvProfileKey(profile), DvProfileOption, DvProfileRank, text, BadgeArt.Image, OnByDefault: false,
+            text, "Dolby Vision profile (DV P8.1...)");
+    }
 }

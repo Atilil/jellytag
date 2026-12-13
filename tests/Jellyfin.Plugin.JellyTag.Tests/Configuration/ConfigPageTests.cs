@@ -3,8 +3,8 @@ using Jellyfin.Plugin.JellyTag.Configuration;
 
 namespace Jellyfin.Plugin.JellyTag.Tests.Configuration;
 
-// The config page saves badge options, custom badges and color overrides under badge keys of its own
-// lists: they must be the keys of the badge catalogue, or the server never applies them (#75).
+// The config page builds its badge options and custom badges from GET JellyTag/Catalogue: a copy of
+// the catalogue's lists in the page would drift from the keys the server applies (#75).
 public class ConfigPageTests
 {
     private static readonly string Page = ReadPage();
@@ -17,56 +17,27 @@ public class ConfigPageTests
         return reader.ReadToEnd();
     }
 
-    // The body of "var NAME = {...};" or "var NAME = [...];".
-    private static string Block(string name)
+    public static TheoryData<string> CatalogueKeys()
     {
-        var match = Regex.Match(Page, $@"var {name} = ([\[{{].*?[\]}}]);", RegexOptions.Singleline);
-        Assert.True(match.Success, $"{name} not found in the config page");
-        return match.Groups[1].Value;
+        var data = new TheoryData<string>();
+        foreach (var key in BadgeCatalogue.Entries.SelectMany(e => new[] { e.Key, e.Option }).Append(BadgeCatalogue.DvProfileKey(string.Empty)).Distinct())
+        {
+            data.Add(key);
+        }
+
+        return data;
     }
 
-    private static Dictionary<string, string> Pairs(string name) =>
-        Regex.Matches(Block(name), @"'([^']+)'\s*:\s*'([^']*)'").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-
-    private static string[] DvProfiles() =>
-        Regex.Matches(Block("DV_PROFILES"), @"'([^']+)'").Select(m => m.Groups[1].Value).ToArray();
-
-    private static IEnumerable<FixedBadge> ImageBadges() => BadgeCatalogue.Entries.Where(e => e.Art == BadgeArt.Image);
-
-    [Fact]
-    public void DvProfiles_AreTheCatalogueOnes()
+    [Theory]
+    [MemberData(nameof(CatalogueKeys))]
+    public void Page_HoldsNoBadgeKey(string key)
     {
-        Assert.Equal(BadgeCatalogue.KnownDvProfiles, DvProfiles());
+        Assert.DoesNotMatch(new Regex($"['\"]{Regex.Escape(key)}['\"]"), Page);
     }
 
-    // The page offers "Channel layout" as one checkbox and saves the three layouts.
     [Fact]
-    public void BadgeOptions_AreTheCatalogueOptions()
+    public void Page_LoadsTheCatalogue()
     {
-        var offered = Regex.Matches(Block("PANEL_DEFS"), @"key:'([^']+)'")
-            .Select(m => m.Groups[1].Value)
-            .SelectMany(key => key == "channel" ? BadgeCatalogue.ChannelLayouts : [key]);
-
-        Assert.Equal(BadgeCatalogue.Entries.Select(e => e.Option).Distinct().Order(), offered.Order());
-    }
-
-    // The keys of the custom badge gallery and of the color overrides.
-    [Fact]
-    public void ImageBadgeKeys_AreTheCatalogueKeys()
-    {
-        var keys = Pairs("KEY_LABELS").Keys.Concat(DvProfiles().Select(BadgeCatalogue.DvProfileKey));
-
-        Assert.Equal(ImageBadges().Select(e => e.Key).Order(), keys.Order());
-    }
-
-    // A Dolby Vision profile has no custom badge text on the page.
-    [Fact]
-    public void DefaultTexts_AreTheCatalogueTexts()
-    {
-        var expected = ImageBadges()
-            .Where(e => e.Option != BadgeCatalogue.DvProfileOption)
-            .ToDictionary(e => e.Key, e => e.Text!);
-
-        Assert.Equal(expected.OrderBy(p => p.Key), Pairs("DEFAULT_TEXTS").OrderBy(p => p.Key));
+        Assert.Contains("'JellyTag/Catalogue'", Page, StringComparison.Ordinal);
     }
 }
