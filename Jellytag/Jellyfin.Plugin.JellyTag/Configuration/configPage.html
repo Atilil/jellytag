@@ -142,7 +142,7 @@
                     </div>
 
                     <details class="jellytag-section" open>
-                        <summary>Profiles</summary>
+                        <summary>Badge profiles</summary>
                         <div class="jellytag-section-body" id="ProfileSection"><em>Loading...</em></div>
                     </details>
 
@@ -224,30 +224,25 @@
         // ===== Panel definitions =====
         var PANEL_DEFS = {
             Res: {
-                title: 'Resolution Badges',
                 badges: [{id:'4K',key:'4k',label:'4K / UHD'},{id:'1080p',key:'1080p',label:'1080p'},{id:'720p',key:'720p',label:'720p'},{id:'SD',key:'sd',label:'SD'}],
                 hasShowMode: true,
                 showModeOptions: [{v:'Highest',l:'Highest only'},{v:'All',l:'All'}]
             },
             Hdr: {
-                title: 'HDR / 3D Badges',
                 badges: [{id:'Hdr10',key:'hdr10',label:'HDR10'},{id:'Hdr10Plus',key:'hdr10plus',label:'HDR10+'},{id:'DV',key:'dv',label:'Dolby Vision'},{id:'HLG',key:'hlg',label:'HLG'},{id:'GenericHdr',key:'hdr',label:'Other HDR (unknown type)'},{id:'3D',key:'3d',label:'3D'},{id:'DvProfile',key:'dvprofile',label:'Dolby Vision profile (DV P8.1...)'}],
                 hasShowMode: true,
                 showModeOptions: [{v:'Highest',l:'Highest only'},{v:'All',l:'All'}]
             },
             Codec: {
-                title: 'Codec Badges',
                 badges: [{id:'H264',key:'h264',label:'H.264 / AVC'},{id:'HEVC',key:'hevc',label:'HEVC / H.265'},{id:'AV1',key:'av1',label:'AV1'},{id:'VP9',key:'vp9',label:'VP9'}],
                 hasShowMode: false
             },
             Audio: {
-                title: 'Audio Badges',
-                badges: [{id:'Atmos',key:'atmos',label:'Dolby Atmos'},{id:'DtsX',key:'dtsx',label:'DTS:X'},{id:'TrueHD',key:'truehd',label:'Dolby TrueHD'},{id:'DtsHdMa',key:'dtshdma',label:'DTS-HD MA'},{id:'Channel',key:'channel',label:'Channel Layout (7.1/5.1/Stereo)'}],
+                badges: [{id:'Atmos',key:'atmos',label:'Dolby Atmos'},{id:'DtsX',key:'dtsx',label:'DTS:X'},{id:'TrueHD',key:'truehd',label:'Dolby TrueHD'},{id:'DtsHdMa',key:'dtshdma',label:'DTS-HD MA'},{id:'Channel',key:'channel',label:'Channel layout (7.1/5.1/Stereo)'}],
                 hasShowMode: true,
                 showModeOptions: [{v:'Highest',l:'Highest only'},{v:'All',l:'All'},{v:'DefaultTrack',l:'Default track only'}]
             },
             Runtime: {
-                title: 'Video Length',
                 badges: [{id:'Runtime',key:'runtime',label:'Video length'}],
                 hasShowMode: false,
                 // A single badge, enabled with the panel, and only drawn as text.
@@ -255,8 +250,7 @@
                 textOnly: true
             },
             Rating: {
-                title: 'Rating',
-                badges: [{id:'Community',key:'rating',label:'TMDB / IMDb rating'},{id:'Critic',key:'critic',label:'Rotten Tomatoes critics)'}],
+                badges: [{id:'Community',key:'rating',label:'TMDB / IMDb rating'},{id:'Critic',key:'critic',label:'Rotten Tomatoes critics'}],
                 hasShowMode: false,
                 fixedShowMode: 'All',
                 textOnly: true,
@@ -265,7 +259,7 @@
             }
         };
 
-        // ===== Custom images and texts (shared by posters and thumbnails) =====
+        // ===== Custom badges (shared by every profile and image type) =====
         var DV_PROFILES = ['5', '7', '8.1', '8.2', '8.4', '10.0', '10.1', '10.2', '10.4'];
         var KEY_LABELS = {
             '4k':'4K', '1080p':'1080p', '720p':'720p', 'sd':'SD',
@@ -399,7 +393,7 @@
         // The configuration object is the only source of truth: every change goes into it, and the
         // sections are drawn again from it. Save sends it as it is.
         var DEFAULT_PROFILE_ID = 'daeb47a3cbe444559dd2aa166fd7fcb1';
-        var IMAGE_TYPES = [{v:'Primary',l:'Poster'},{v:'Thumb',l:'Thumbnail'},{v:'Backdrop',l:'Backdrop'},{v:'Logo',l:'Logo'}];
+        var IMAGE_TYPES = [{v:'Primary',l:'Poster'},{v:'Thumb',l:'Thumb'},{v:'Backdrop',l:'Backdrop'},{v:'Logo',l:'Logo'}];
         var PANEL_TYPE_LABELS = {Resolution:'Resolution', Hdr:'HDR / 3D', Codec:'Codec', Audio:'Audio', Language:'Language', Subtitle:'Subtitles', Runtime:'Video length', Rating:'Rating', Library:'Library'};
         // Short names of the same width, so that a column of chips stays straight.
         var CHIP_LABELS = {Resolution:'Res.', Hdr:'HDR', Codec:'Codec', Audio:'Audio', Language:'Lang', Subtitle:'Subs.', Runtime:'Length', Rating:'Rating', Library:'Libs.'};
@@ -508,17 +502,17 @@
             var options = state.config.Profiles.map(function(o) { return { v: o.Id, l: profileName(o), selected: sameId(o.Id, p.Id) }; });
             q('ProfileSection').replaceChildren(
                 el('div', { class: 'jellytag-toolbar' }, [
-                    selectField('ProfileSelect', 'Editing profile', options),
+                    selectField('ProfileSelect', 'Editing badge profile', options),
                     actionButton('New', 'profile-new'),
                     actionButton('Rename', 'profile-rename'),
                     actionButton('Delete', 'profile-delete', { disabled: isDefaultProfile(p) })
                 ]),
-                checkField('ShowOnEpisodes', 'Badges on episodes', 'Episode images use the thumbnail settings.', p.ShowOnEpisodes !== false));
+                checkField('ShowOnEpisodes', 'Badges on episodes', 'Episode images use the thumb settings.', p.ShowOnEpisodes !== false));
         }
 
         function newProfile() {
             var p = currentProfile();
-            var name = prompt('Name of the new profile (a copy of "' + profileName(p) + '"):', '');
+            var name = prompt('Name of the new badge profile (a copy of "' + profileName(p) + '"):', '');
             if (!name || !name.trim()) return;
             var copy = clone(p);
             copy.Id = newId();
@@ -531,7 +525,7 @@
 
         function renameProfile() {
             var p = currentProfile();
-            var name = prompt('New name of the profile:', profileName(p));
+            var name = prompt('New name of the badge profile:', profileName(p));
             if (!name || !name.trim()) return;
             p.Name = name.trim();
             markDirty();
@@ -541,7 +535,7 @@
         function deleteProfile() {
             var p = currentProfile();
             if (isDefaultProfile(p)) return;
-            if (!confirm('Delete the profile "' + p.Name + '"? Its libraries will use the Default profile.')) return;
+            if (!confirm('Delete the badge profile "' + p.Name + '"? Its libraries will use the Default badge profile.')) return;
             state.config.Profiles = state.config.Profiles.filter(function(o) { return !sameId(o.Id, p.Id); });
             state.config.LibraryAssignments.forEach(function(a) { if (sameId(a.ProfileId, p.Id)) a.ProfileId = DEFAULT_PROFILE_ID; });
             state.profileId = DEFAULT_PROFILE_ID;
@@ -569,7 +563,7 @@
                 var lib = state.libraries.filter(function(l) { return sameId(l.Id, a.LibraryId); })[0];
                 var options = state.config.Profiles.map(function(p) { return { v: p.Id, l: profileName(p), selected: sameId(a.ProfileId, p.Id) }; });
                 options.push({ v: '', l: 'No badges', selected: a.ProfileId == null });
-                var select = el('select', { is: 'emby-select', 'data-lib-index': i, title: 'Profile' },
+                var select = el('select', { is: 'emby-select', 'data-lib-index': i, title: 'Badge profile' },
                     options.map(function(o) { return el('option', { value: o.v, text: o.l, selected: o.selected }); }));
                 return el('tr', {}, [
                     el('td', { class: 'lib-name', text: lib ? lib.Name : a.LibraryId }),
@@ -607,7 +601,7 @@
                 if (o.ImageType !== state.tab && !o.SameAs) modes.push({ v: o.ImageType, l: 'Same as ' + typeLabel(o.ImageType), selected: img.SameAs === o.ImageType });
             });
             var mode = selectField('ImageMode', 'Settings', modes, { disabled: copiedBy.length > 0 });
-            if (copiedBy.length) mode.appendChild(el('div', { class: 'fieldDescription', text: copiedBy.join(', ') + ' copies these settings.' }));
+            if (copiedBy.length) mode.appendChild(el('div', { class: 'fieldDescription', text: copiedBy.join(', ') + ' set to Same as ' + label + '.' }));
 
             q('ImageTab').replaceChildren(
                 checkField('ImageEnabled', 'Badges on ' + label.toLowerCase() + ' images', null, img.Enabled),
@@ -622,8 +616,8 @@
         }
 
         // ===== Placement =====
-        // A zone is drawn as a cell of a 3x2 grid shaped like the image; its panels are chips, one
-        // group per line. Under the grid, an editor for the selected zone or panel.
+        // A zone is drawn as a cell of a 3x3 grid shaped like the image; its panels are chips, laid
+        // out line by line. Under the grid, an editor for the selected zone or panel.
         var POSITIONS = ['TopLeft', 'TopCenter', 'TopRight', 'MiddleLeft', 'MiddleCenter', 'MiddleRight', 'BottomLeft', 'BottomCenter', 'BottomRight'];
         var PANEL_TYPES = Object.keys(PANEL_TYPE_LABELS);
 
@@ -632,6 +626,7 @@
         function zoneAt(img, position) { return img.Zones.filter(function(z) { return z.Position === position; })[0]; }
         function isCentered(position) { return /Center$/.test(position); }
         function isMiddle(position) { return position.indexOf('Middle') === 0; }
+        function isHorizontal(zone) { return zone.Direction === 'Horizontal'; }
 
         function locate(img, type) {
             for (var zi = 0; zi < img.Zones.length; zi++) {
@@ -770,15 +765,14 @@
         // The way badges go from the edge of the zone, as the renderer places them.
         function directionArrow(zone) {
             var p = zone.Position;
-            if (zone.Direction !== 'Horizontal') return p.indexOf('Bottom') === 0 ? '\u2191' : isMiddle(p) ? '\u2195' : '\u2193';
+            if (!isHorizontal(zone)) return p.indexOf('Bottom') === 0 ? '\u2191' : isMiddle(p) ? '\u2195' : '\u2193';
             if (isCentered(p)) return '\u2194';
             return p.indexOf('Right') > 0 ? '\u2190' : '\u2192';
         }
 
-        // Arrows follow the screen: in rows, left/right stay in the line; in columns, up/down do.
+        // Arrows follow the screen: in a horizontal zone, left/right stay in the line; in a vertical one, up/down do.
         function panelActions(at, type) {
-            var rows = at.zone.Direction === 'Horizontal';
-            var horizontal = rows ? 'move-inline' : 'move-across', vertical = rows ? 'move-across' : 'move-inline';
+            var horizontal = isHorizontal(at.zone) ? 'move-inline' : 'move-across', vertical = isHorizontal(at.zone) ? 'move-across' : 'move-inline';
             function arrow(text, title, action, delta) {
                 var enabled = action === 'move-inline' ? canMoveInLine(at, delta) : canMoveAcross(at, delta);
                 return el('button', { type: 'button', title: title, 'data-action': action, 'data-delta': delta, 'data-type': type, disabled: !enabled, text: text });
@@ -833,9 +827,9 @@
                 if (!zone) return null;
                 return el('div', { class: 'jellytag-editor' }, [
                     el('h4', { text: POSITION_LABELS[zone.Position] + ' zone' }),
-                    selectField('ZoneDirection', 'Badge direction', [
-                        { v: 'Horizontal', l: 'Horizontal: badges side by side, lines stacked', selected: zone.Direction === 'Horizontal' },
-                        { v: 'Vertical', l: 'Vertical: badges one under the other, lines side by side', selected: zone.Direction !== 'Horizontal' }
+                    selectField('ZoneDirection', 'Direction', [
+                        { v: 'Horizontal', l: 'Horizontal: badges side by side, lines stacked', selected: isHorizontal(zone) },
+                        { v: 'Vertical', l: 'Vertical: badges one under the other, lines side by side', selected: !isHorizontal(zone) }
                     ]),
                     el('div', { class: 'jellytag-row three' }, [
                         isCentered(zone.Position) ? el('div', { class: 'fieldDescription', text: 'A centered zone has no side margin.' })
@@ -849,9 +843,8 @@
 
             var at = locate(img, editing.type);
             if (!at) return null;
-            var rows = at.zone.Direction === 'Horizontal';
             return el('div', { class: 'jellytag-editor' }, [
-                el('h4', { text: PANEL_TYPE_LABELS[editing.type] + ' — ' + POSITION_LABELS[at.zone.Position] + ', ' + (rows ? 'row ' : 'column ') + (at.lineIndex + 1) }),
+                el('h4', { text: PANEL_TYPE_LABELS[editing.type] + ' — ' + POSITION_LABELS[at.zone.Position] + ', line ' + (at.lineIndex + 1) }),
                 el('div', { id: 'PanelSettings' }, renderPanelSettings(at.line.Panels[at.index]))
             ]);
         }
@@ -1058,7 +1051,7 @@
             }
             if (!images.length && !texts.length) return [];
 
-            var nodes = [el('h4', { class: 'jellytag-custom-title', text: 'Custom images and texts' }),
+            var nodes = [el('h4', { class: 'jellytag-custom-title', text: 'Custom badges' }),
                 el('div', { class: 'fieldDescription', text: 'Shared by every profile and image type.' })];
             if (images.length) {
                 nodes.push(el('div', { class: 'fieldDescription', text: 'Click a badge to replace its image (SVG, PNG or JPEG), × restores the default.' }));

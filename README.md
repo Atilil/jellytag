@@ -20,15 +20,15 @@
 <!--toc:end-->
 
 Jellyfin plugin that overlays quality badges (resolution, HDR, codec, audio,
-language) on your media posters and thumbnails. Badges are rendered
-server-side, so they appear on **all Jellyfin clients** without any client
-configuration.
+language) on your media images: posters, thumbs, backdrops and logos. Badges
+are rendered server-side, so they appear on **all Jellyfin clients** without
+any client configuration.
 
 ## Compatibility
 
 | JellyTag | Jellyfin                             |
 | -------- | ------------------------------------ |
-| 3.x      | 12.x (built and tested against 12.4) |
+| 4.x, 3.x | 12.x (built and tested against 12.4) |
 | 2.x      | 10.11 (not maintained)               |
 
 ## Features
@@ -40,14 +40,18 @@ configuration.
   disabled by default.
 - **Optional rating badges**: the community (TMDB or IMDb) and critic (Rotten
   Tomatoes) ratings already stored by Jellyfin, disabled by default.
-- **Per image type**: independent settings for posters and thumbnails.
-- **Per category panels**: six positions (corners, top and bottom center),
-  layout, order, size, colors, "highest only" or "all" display mode; panels at
-  the same position can share a row.
+- **Badge profiles**: named sets of badge settings, assigned per library;
+  a library can also be left without badges.
+- **Per image type**: poster, thumb, backdrop and logo each have their own
+  settings, or follow another image type with a size reduction.
+- **Nine positions**: each position holds a zone of panels (one panel per
+  category), laid out horizontally or vertically, line by line.
+- **Per panel**: size, style, colors and show mode ("highest only", "all", or
+  the default audio track).
 - **SVG or text badges**, with customizable colors, opacity and corner radius.
 - **Custom badges**: replace any default badge with your own SVG, PNG or JPEG.
 - **Live preview** in the configuration page.
-- **Library filtering**, **configuration export/import**, **disk cache**.
+- **Library badges**, **configuration export/import**, **disk cache**.
 
 ## Screenshots
 
@@ -65,22 +69,31 @@ configuration.
 
 The settings are on the plugin page in the Jellyfin dashboard:
 
-- **Global**: enable JellyTag, output format (JPEG or WebP), JPEG quality,
-  cache duration, excluded libraries.
-- **Posters and thumbnails**: each image type has its own panels; thumbnails
-  can mirror the poster settings with a size reduction.
+- **Enable JellyTag**: the switch at the top of the page.
+- **Badge profiles**: the Default profile always exists and is used by every
+  library without an assignment; add, rename or delete other profiles.
+- **Libraries**: the badge profile of each library, or no badges. An item in
+  several libraries uses the first of them in the list; an item in any
+  library without badges gets none.
+- **Image types** (poster, thumb, backdrop, logo): badges on or off, own
+  settings or the same as another image type with a size reduction. Episode
+  images use the thumb settings and can be left without badges.
+- **Zones**: the panels at one of the nine positions of the image, with their
+  direction (horizontal or vertical), side and top/bottom margins and the gap
+  between panels. Panels are added to a zone and moved between lines and zones
+  with the arrows or by drag and drop.
 - **Panels** (resolution, HDR, codec, audio, language, subtitles, video length,
-  rating): enabled, position, horizontal or vertical layout, same row as the
-  previous panel, image or text style, size, margin and gap (as a percentage of
-  the image), display mode, order, text colors.
-- **Episodes** use the thumbnail settings and can be left without badges.
+  rating, library): badges to show, image or text style, size, gap between
+  badges, show mode, text colors and per-badge color overrides.
+- **Performance**: output format (JPEG or WebP), quality, cache duration.
 
 ## Custom badges
 
-Any default badge can be replaced by your own image, or by a custom text for
+Any default badge can be replaced by your own image, or by your own text for
 text-style badges:
 
-- in the **Customize badges** section of each panel in the configuration page;
+- in the **Custom badges** part of each panel's settings in the configuration
+  page;
 - or through the API: `POST /JellyTag/CustomBadge/{badgeKey}` to upload,
   `DELETE` on the same path to revert to the default.
 
@@ -96,11 +109,13 @@ bundled in Jellyfin) and caches the result on disk.
 
 ## Troubleshooting
 
-- **Badges not appearing**: check that the plugin and the badge categories are
-  enabled, then clear the browser cache and the plugin image cache.
-- **Clearing the cache**: "Clear Image Cache" button in the configuration page.
-- **Performance**: increase the cache duration, lower the JPEG quality, disable
-  the badge categories you do not need.
+- **Badges not appearing**: check that JellyTag is enabled, that the library
+  is not set to "No badges", that the image type has badges on (and, for
+  episodes, the badge profile too) and has panels, then clear the browser cache
+  and the plugin image cache.
+- **Clearing the cache**: "Clear cache" button in the configuration page.
+- **Performance**: increase the cache duration, lower the JPEG quality, remove
+  the panels you do not need.
 
 ## Credits
 
