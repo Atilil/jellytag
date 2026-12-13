@@ -33,7 +33,6 @@ public class QualityDetectionService : IQualityDetectionService
         _logger = logger;
     }
 
-
     public static VideoQuality DetermineQuality(int width, int height)
     {
         // A tier is reached by the width (wide and scope formats) or the height
@@ -57,7 +56,18 @@ public class QualityDetectionService : IQualityDetectionService
             return new List<BadgeInfo>(cached.Badges);
         }
 
-        var badges = Detect(CollectFacts(item));
+        List<BadgeInfo> badges;
+        try
+        {
+            badges = Detect(CollectFacts(item));
+        }
+        catch (Exception ex)
+        {
+            // A badge detection bug must not break the image: it is then served without badges.
+            _logger.LogWarning(ex, "Failed to detect badges for item: {ItemName}", item.Name);
+            badges = [];
+        }
+
         _badgeCache[item.Id] = (badges, DateTime.UtcNow);
 
         // Periodically evict expired entries to prevent unbounded memory growth
@@ -92,7 +102,13 @@ public class QualityDetectionService : IQualityDetectionService
     {
         if (item is Video video)
         {
-            return new ItemFacts(CollectVideo(video), [], item.CommunityRating, item.CriticRating);
+            var facts = CollectVideo(video);
+            if (facts.Versions.Count > 1)
+            {
+                _logger.LogDebug("Merging badges from {Count} versions of {ItemName}", facts.Versions.Count, video.Name);
+            }
+
+            return new ItemFacts(facts, [], item.CommunityRating, item.CriticRating);
         }
 
         var query = new InternalItemsQuery
@@ -111,18 +127,12 @@ public class QualityDetectionService : IQualityDetectionService
         IReadOnlyList<MediaSourceInfo> versions;
         try
         {
-            // One entry per version (merged / alternate versions), primary version first.
             versions = video.GetMediaSources(false) ?? [];
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get media sources for video item: {ItemName}", video.Name);
             versions = [];
-        }
-
-        if (versions.Count > 1)
-        {
-            _logger.LogDebug("Merging badges from {Count} versions of {ItemName}", versions.Count, video.Name);
         }
 
         return new VideoFacts(versions, video.RunTimeTicks, video.Video3DFormat.HasValue);
@@ -132,12 +142,12 @@ public class QualityDetectionService : IQualityDetectionService
     /// The badges of an item, from its collected facts: a movie or an episode gets the badges of
     /// every version, a series or a season those of its best episode.
     /// </summary>
-    internal static List<BadgeInfo> Detect(ItemFacts item)
+    internal static List<BadgeInfo> Detect(ItemFacts facts)
     {
-        var badges = item.Video != null
-            ? DetectVideo(item.Video, includeResolution: true)
-            : DetectBestEpisode(item.Episodes);
-        badges.AddRange(DetectRatings(item.CommunityRating, item.CriticRating));
+        var badges = facts.Video != null
+            ? DetectVideo(facts.Video, isTheItem: true)
+            : DetectBestEpisode(facts.Episodes);
+        badges.AddRange(DetectRatings(facts.CommunityRating, facts.CriticRating));
         return badges;
     }
 
@@ -167,7 +177,7 @@ public class QualityDetectionService : IQualityDetectionService
 
         if (bestEpisode != null)
         {
-            badges.AddRange(DetectVideo(bestEpisode, includeResolution: false));
+            badges.AddRange(DetectVideo(bestEpisode, isTheItem: false));
         }
 
         return badges;
@@ -206,7 +216,7 @@ public class QualityDetectionService : IQualityDetectionService
     /// <summary>
     /// Badges of the video itself rather than of its media streams: video length and 3D.
     /// </summary>
-    internal static List<BadgeInfo> DetectItemBadges(VideoFacts video)
+    internal static List<BadgeInfo> DetectLengthAnd3D(VideoFacts video)
     {
         var badges = new List<BadgeInfo>();
         var runtimeText = FormatRuntime(video.RunTimeTicks);
@@ -223,13 +233,14 @@ public class QualityDetectionService : IQualityDetectionService
         return badges;
     }
 
-    private static List<BadgeInfo> DetectVideo(VideoFacts video, bool includeResolution)
+    // The resolution and the video length are those of the item itself: a series shows its best
+    // resolution among all its episodes, and no length.
+    private static List<BadgeInfo> DetectVideo(VideoFacts video, bool isTheItem)
     {
-        var merged = MergeVersionBadges(video.Versions, includeResolution);
+        var merged = MergeVersionBadges(video.Versions, includeResolution: isTheItem);
         var seen = new HashSet<string>(merged.Select(UniqueKey), StringComparer.OrdinalIgnoreCase);
 
-        // The video length of a movie or an episode only, not the one of a series' best episode.
-        foreach (var badge in DetectItemBadges(video).Where(b => includeResolution || b.Category != BadgeCategory.Runtime))
+        foreach (var badge in DetectLengthAnd3D(video).Where(b => isTheItem || b.Category != BadgeCategory.Runtime))
         {
             if (seen.Add(UniqueKey(badge)))
             {

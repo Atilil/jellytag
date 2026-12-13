@@ -78,7 +78,7 @@ public class BadgeCatalogueTests
         var sources = videos.Select(v => new MediaSourceInfo { MediaStreams = [v] })
             .Concat(audios.Select(a => new MediaSourceInfo { MediaStreams = [a] }));
         return QualityDetectionService.MergeVersionBadges(sources, includeResolution: true)
-            .Concat(QualityDetectionService.DetectItemBadges(new VideoFacts([], TimeSpan.FromMinutes(90).Ticks, Is3D: true)))
+            .Concat(QualityDetectionService.DetectLengthAnd3D(new VideoFacts([], TimeSpan.FromMinutes(90).Ticks, Is3D: true)))
             .Concat(QualityDetectionService.DetectRatings(7f, 70f));
     }
 
