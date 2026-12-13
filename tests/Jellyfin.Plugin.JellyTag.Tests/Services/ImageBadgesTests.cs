@@ -13,8 +13,6 @@ public class ImageBadgesTests
 
     private sealed class FakeDetection(params BadgeInfo[] badges) : IQualityDetectionService
     {
-        public VideoQuality GetQuality(Guid itemId) => throw new NotSupportedException();
-        public VideoQuality GetQualityFromItem(BaseItem item) => throw new NotSupportedException();
         public List<BadgeInfo> DetectAllBadges(BaseItem item) => badges.ToList();
         public void ClearBadgeCache() { }
     }
