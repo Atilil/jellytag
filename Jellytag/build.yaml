@@ -21,8 +21,14 @@ description: >
 artifacts:
   - "Jellyfin.Plugin.JellyTag.dll"
 changelog: |
-  - Save no longer fails silently: an invalid setting turns red while typing, and
-    Save opens its section and points to it.
-  - Clearer settings: units in the size, margin and gap labels, shorter
-    descriptions, gap up to 100%.
-  - "Join the previous panel's row" is grayed out when it has no effect.
+  JellyTag 4.0 rebuilds how badges are placed and configured. Your 3.x settings
+  are converted on first start and backed up to
+  `<jellyfin data>/jellytag/config-3.x-backup.json`.
+  - Badge profiles: each library uses its own profile, or no badges.
+  - Nine positions per image; each zone has its own direction, margins and panel
+    gap. Panels move by drag and drop or arrow buttons.
+  - Stable badge gap (#46), library badge (#20), badges on backdrops and logos
+    (#16).
+  - Live preview of the settings being edited, without saving them.
+  - Audio: "Highest only" now picks the best of all tracks; "Default track only"
+    keeps the 3.x behaviour (converted settings use it).

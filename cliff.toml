@@ -20,9 +20,16 @@ conventional_commits = true
 filter_unconventional = true
 # Old tags were prefixed with the plugin name, new ones are vX.Y.Z.
 tag_pattern = "^(v|jellytag-)[0-9]"
+# A final release covers everything since the previous final release, betas included.
+ignore_tags = "^v[0-9.]+-"
 # Pull requests merged with a non-conventional title: give them their type here.
 commit_preprocessors = [
   { pattern = "^Keep JellyTag's data out of <config>/plugins", replace = "fix: Keep JellyTag's data out of <config>/plugins" },
+  # Typos in pushed commit subjects.
+  { pattern = "and it zones", replace = "and its zones" },
+  { pattern = "backdrops and logs", replace = "backdrops and logos" },
+  { pattern = "enpoints", replace = "endpoints" },
+  { pattern = "zone gris", replace = "zone grid" },
 ]
 commit_parsers = [
   { message = "^feat", group = "<!-- 0 -->Features" },
