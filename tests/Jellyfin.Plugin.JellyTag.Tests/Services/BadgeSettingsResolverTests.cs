@@ -95,6 +95,18 @@ public class BadgeSettingsResolverTests
         Assert.Equal(15, posterPanel.SizePercent);
     }
 
+    // Turning the poster badges off also removes them from the thumbs and episodes that copy it.
+    [Fact]
+    public void SameAs_GetsNoSettings_WhenTheSourceIsDisabled()
+    {
+        var profile = Config().Profiles[0];
+        var thumb = profile.Images.Single(i => i.ImageType == ImageType.Thumb);
+        thumb.SameAs = ImageType.Primary;
+        profile.Images.Single(i => i.ImageType == ImageType.Primary).Enabled = false;
+
+        Assert.Null(BadgeSettingsResolver.ResolveImage(profile, ImageType.Thumb));
+    }
+
     [Fact]
     public void Fingerprint_ChangesWithTheSettings()
     {

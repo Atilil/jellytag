@@ -39,7 +39,7 @@ _Avoid_: Thumbnail
 
 **Same as**:
 An image type that draws the badges of another image type of the same profile,
-live, instead of its own.
+live, instead of its own. It has no badges while that image type is disabled.
 _Avoid_: Copy
 
 **Size reduction**:

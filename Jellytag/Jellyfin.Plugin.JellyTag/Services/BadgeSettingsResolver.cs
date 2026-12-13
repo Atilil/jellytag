@@ -46,7 +46,8 @@ internal static class BadgeSettingsResolver
 
     /// <summary>
     /// Settings to draw for an image type, or null when it gets no badges. An image type that copies
-    /// another one gets a copy of that one's zones, with the panel sizes reduced.
+    /// another one gets a copy of that one's zones, with the panel sizes reduced, and no badges
+    /// while that one is disabled.
     /// </summary>
     internal static ProfileImageConfig? ResolveImage(BadgeProfile profile, ImageType type)
     {
@@ -62,7 +63,7 @@ internal static class BadgeSettingsResolver
         }
 
         var source = profile.Images.FirstOrDefault(i => i.ImageType == sourceType);
-        if (source == null)
+        if (source is not { Enabled: true })
         {
             return null;
         }

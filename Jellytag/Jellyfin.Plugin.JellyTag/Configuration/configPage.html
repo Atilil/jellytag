@@ -594,6 +594,7 @@
 
         function renderImageTab() {
             var p = currentProfile(), img = imageOf(p, state.tab), label = typeLabel(state.tab);
+            var source = img.SameAs && imageOf(p, img.SameAs), sourceEnabled = !!(source && source.Enabled);
             var copiedBy = p.Images.filter(function(i) { return i.SameAs === state.tab; }).map(function(i) { return typeLabel(i.ImageType); });
 
             // Only image types with their own settings can be copied: no chain of copies.
@@ -611,7 +612,8 @@
                     img.SameAs ? numberField('ImageSizeReduction', 'Size reduction (% image width)', 0, 50, 1, img.SizeReduction || 0) : null
                 ]),
                 img.SameAs
-                    ? el('div', { class: 'fieldDescription', text: 'Uses the ' + typeLabel(img.SameAs) + ' settings.' })
+                    ? el('div', { class: 'fieldDescription', text: 'Uses the ' + typeLabel(img.SameAs) + ' settings.' +
+                        (sourceEnabled ? '' : ' No badges while ' + typeLabel(img.SameAs).toLowerCase() + ' badges are off.') })
                     : el('div', { id: 'ZoneGrid' }, [renderGrid(img), renderEditor(img)]));
             fillBadgeCards();
         }
