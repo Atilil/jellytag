@@ -22,7 +22,8 @@ public enum BadgeCategory
     Subtitle,
     Runtime,
     Rating,
-    Library
+    Library,
+    ParentalRating
 }
 
 /// <summary>

@@ -13,7 +13,8 @@ internal sealed record ItemFacts(
     VideoFacts? Video,
     IReadOnlyList<VideoFacts> Episodes,
     float? CommunityRating = null,
-    float? CriticRating = null);
+    float? CriticRating = null,
+    string? OfficialRating = null);
 
 /// <summary>
 /// What badge detection reads about one movie or episode.

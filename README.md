@@ -130,3 +130,26 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ---
 
 _This plugin is developed with AI assistance (Claude)._
+
+### Parental rating badges
+
+JellyTag can display parental content classifications directly on media posters.
+
+Supported classifications include:
+
+- Movies: G, PG, PG-13, R, NC-17, NR, and Unrated
+- Television: TV-Y, TV-Y7, TV-G, TV-PG, TV-14, and TV-MA
+
+Ratings are read from Jellyfin's existing `OfficialRating` metadata.
+
+To enable parental-rating badges:
+
+1. Open **Dashboard ? Plugins ? JellyTag**.
+2. Select the desired badge profile.
+3. Open the **Poster** image settings.
+4. Add the **Parental rating** panel to your preferred position.
+5. Save the configuration.
+
+The badges can be positioned independently of resolution badges. For example, parental ratings can appear in the upper-right corner while resolution badges appear in the lower-left.
+
+Items without a supported parental classification do not receive a parental-rating badge.

@@ -246,6 +246,7 @@
                 single: true,
                 textOnly: true
             },
+            ParentalRating: { hasShowMode: false, textOnly: true },
             Rating: {
                 hasShowMode: false,
                 fixedShowMode: 'All',
@@ -361,9 +362,9 @@
         // sections are drawn again from it. Save sends it as it is.
         var DEFAULT_PROFILE_ID = 'daeb47a3cbe444559dd2aa166fd7fcb1';
         var IMAGE_TYPES = [{v:'Primary',l:'Poster'},{v:'Thumb',l:'Thumb'},{v:'Backdrop',l:'Backdrop'},{v:'Logo',l:'Logo'}];
-        var PANEL_TYPE_LABELS = {Resolution:'Resolution', Hdr:'HDR / 3D', Codec:'Codec', Audio:'Audio', Language:'Language', Subtitle:'Subtitles', Runtime:'Video length', Rating:'Rating', Library:'Library'};
+        var PANEL_TYPE_LABELS = {Resolution:'Resolution', Hdr:'HDR / 3D', Codec:'Codec', Audio:'Audio', Language:'Language', Subtitle:'Subtitles', Runtime:'Video length', Rating:'Rating', Library:'Library', ParentalRating:'Parental rating'};
         // Short names of the same width, so that a column of chips stays straight.
-        var CHIP_LABELS = {Resolution:'Res.', Hdr:'HDR', Codec:'Codec', Audio:'Audio', Language:'Lang', Subtitle:'Subs.', Runtime:'Length', Rating:'Rating', Library:'Libs.'};
+        var CHIP_LABELS = {Resolution:'Res.', Hdr:'HDR', Codec:'Codec', Audio:'Audio', Language:'Lang', Subtitle:'Subs.', Runtime:'Length', Rating:'Rating', Library:'Libs.', ParentalRating:'Age'};
         var POSITION_LABELS = {TopLeft:'Top left', TopCenter:'Top center', TopRight:'Top right', MiddleLeft:'Middle left', MiddleCenter:'Middle center', MiddleRight:'Middle right', BottomLeft:'Bottom left', BottomCenter:'Bottom center', BottomRight:'Bottom right'};
 
         // editing: the zone ({kind: 'zone', position}) or panel ({kind: 'panel', type}) open under the grid.
