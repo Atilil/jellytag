@@ -34,6 +34,13 @@ public class PanelDefaults
             SizePercent = old.ResolutionPanel.SizePercent
         };
 
+        panels[BadgeCategory.ParentalRating] = new BadgePanel
+        {
+            Type = BadgeCategory.ParentalRating,
+            Style = BadgeStyle.Text,
+            SizePercent = old.ResolutionPanel.SizePercent,
+            EnabledBadges = BadgeCatalogue.DefaultOptions(BadgeCategory.ParentalRating)
+        };
         // The zone that holds the resolution panel in a fresh installation, without its panels.
         var zone = ConfigMigration.FromV3(fresh, userSettings: false).Profiles[0].Images
             .First(i => i.ImageType == (wide ? ImageType.Thumb : ImageType.Primary))

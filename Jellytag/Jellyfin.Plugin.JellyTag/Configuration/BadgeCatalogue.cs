@@ -139,6 +139,7 @@ internal static class BadgeCatalogue
 
         new(BadgeCategory.Runtime, "runtime", "runtime", 0, null, BadgeArt.TextOnly, OnByDefault: true, "Video length", "Video length"),
 
+        .. new[] { "G", "PG", "PG-13", "R", "NC-17", "NR", "UNRATED", "TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA" }.Select((r, i) => new FixedBadge(BadgeCategory.ParentalRating, r.ToLowerInvariant(), r.ToLowerInvariant(), i, r, BadgeArt.TextOnly, true, r, r)),
         new(BadgeCategory.Rating, "rating", "rating", 0, null, BadgeArt.Icon, OnByDefault: true, "Rating", "TMDB / IMDb rating"),
         new(BadgeCategory.Rating, "critic", "critic", 0, null, BadgeArt.Icon, OnByDefault: true, "Critics", "Rotten Tomatoes critics"),
     ];

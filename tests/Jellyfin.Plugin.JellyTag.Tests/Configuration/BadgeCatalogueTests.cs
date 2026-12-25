@@ -79,7 +79,9 @@ public class BadgeCatalogueTests
             .Concat(audios.Select(a => new MediaSourceInfo { MediaStreams = [a] }));
         return QualityDetectionService.MergeVersionBadges(sources, includeResolution: true)
             .Concat(QualityDetectionService.DetectLengthAnd3D(new VideoFacts([], TimeSpan.FromMinutes(90).Ticks, Is3D: true)))
-            .Concat(QualityDetectionService.DetectRatings(7f, 70f));
+            .Concat(QualityDetectionService.DetectRatings(7f, 70f))
+            .Concat(new[] { "G", "PG", "PG-13", "R", "NC-17", "NR", "UNRATED", "TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA" }
+                .SelectMany(r => QualityDetectionService.Detect(new ItemFacts(null, [], OfficialRating: r))));
     }
 
     private static readonly BadgeCategory[] ComputedPerItem = [BadgeCategory.Language, BadgeCategory.Subtitle, BadgeCategory.Library];

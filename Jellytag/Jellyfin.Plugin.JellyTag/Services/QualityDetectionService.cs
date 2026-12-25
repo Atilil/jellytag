@@ -108,7 +108,7 @@ public class QualityDetectionService : IQualityDetectionService
                 _logger.LogDebug("Merging badges from {Count} versions of {ItemName}", facts.Versions.Count, video.Name);
             }
 
-            return new ItemFacts(facts, [], item.CommunityRating, item.CriticRating);
+            return new ItemFacts(facts, [], item.CommunityRating, item.CriticRating, item.OfficialRating);
         }
 
         var query = new InternalItemsQuery
@@ -119,7 +119,7 @@ public class QualityDetectionService : IQualityDetectionService
             Limit = 10
         };
         var episodes = _libraryManager.GetItemList(query).OfType<Video>().Select(CollectVideo).ToList();
-        return new ItemFacts(null, episodes, item.CommunityRating, item.CriticRating);
+        return new ItemFacts(null, episodes, item.CommunityRating, item.CriticRating, item.OfficialRating);
     }
 
     private VideoFacts CollectVideo(Video video)
@@ -148,6 +148,12 @@ public class QualityDetectionService : IQualityDetectionService
             ? DetectVideo(facts.Video, isTheItem: true)
             : DetectBestEpisode(facts.Episodes);
         badges.AddRange(DetectRatings(facts.CommunityRating, facts.CriticRating));
+        if (!string.IsNullOrWhiteSpace(facts.OfficialRating))
+        {
+            var rating = facts.OfficialRating.Trim().ToUpperInvariant();
+            if (new[] { "G", "PG", "PG-13", "R", "NC-17", "NR", "UNRATED", "TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA" }.Contains(rating))
+                badges.Add(BadgeCatalogue.Badge(BadgeCategory.ParentalRating, rating.ToLowerInvariant(), rating));
+        }
         return badges;
     }
 
